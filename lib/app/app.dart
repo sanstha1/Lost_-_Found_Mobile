@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lost_n_found/app/theme/app_theme.dart';
-import 'package:lost_n_found/features/auth/presentation/pages/login_page.dart';
+// import 'package:lost_n_found/features/auth/presentation/pages/login_page.dart';
 import 'package:lost_n_found/features/auth/presentation/pages/signup_page.dart';
 import 'package:lost_n_found/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:lost_n_found/features/splash/presentation/pages/splash_page.dart';
@@ -13,7 +13,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userSessionService = ref.read(userSessionServiceProvider);
-    
+
     return MaterialApp(
       title: 'Lost & Found',
       debugShowCheckedModeBanner: false,
