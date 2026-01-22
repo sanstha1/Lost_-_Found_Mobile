@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:lost_n_found/core/constants/hive_table_constant.dart';
-import 'package:lost_n_found/features/batch/data/models/batch_hive_model.dart';
 import 'package:lost_n_found/features/auth/data/models/auth_hive_model.dart';
+import 'package:lost_n_found/features/batch/data/models/batch_hive_model.dart';
 import 'package:lost_n_found/features/category/data/models/category_hive_model.dart';
 import 'package:lost_n_found/features/item/data/models/item_hive_model.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,31 +12,39 @@ final hiveServiceProvider = Provider<HiveService>((ref) {
 });
 
 class HiveService {
-  static final Map<String, AuthHiveModel> _webStorage = {};
-
+  // init
   Future<void> init() async {
-    if (!kIsWeb) {
-      final directory = await getApplicationCacheDirectory();
-      final path = '${directory.path}/${HiveTableConstant.dbName}';
-      Hive.init(path);
-      _registerAdapter();
-      await openBoxes();
-      await insertDummybatches();
-    }
+    final directory = await getApplicationDocumentsDirectory();
+    final path = '${directory.path}/${HiveTableConstant.dbName}';
+    Hive.init(path);
+
+    // register adapter
+    _registerAdapter();
+    await _openBoxes();
+    // insert dummy data
+    await insertBatchDummyData();
+    await insertCategoryDummyData();
   }
 
-  Future<void> insertDummybatches() async {
-    final box = Hive.box<BatchHiveModel>(HiveTableConstant.batchTable);
-    if (box.isNotEmpty) return;
+  Future<void> insertBatchDummyData() async {
+    final batchBox = Hive.box<BatchHiveModel>(HiveTableConstant.batchTable);
+
+    if (batchBox.isNotEmpty) {
+      return;
+    }
+
     final dummyBatches = [
       BatchHiveModel(batchName: '35A'),
       BatchHiveModel(batchName: '35B'),
       BatchHiveModel(batchName: '35C'),
+      BatchHiveModel(batchName: '36A'),
       BatchHiveModel(batchName: '36B'),
-      BatchHiveModel(batchName: '37C'),
+      BatchHiveModel(batchName: '37A'),
+      BatchHiveModel(batchName: '38B'),
     ];
+
     for (var batch in dummyBatches) {
-      await box.put(batch.batchId, batch);
+      await batchBox.put(batch.batchId, batch);
     }
   }
 
@@ -80,132 +87,118 @@ class HiveService {
     }
   }
 
+  // Adapter register
   void _registerAdapter() {
-    if (!kIsWeb) {
-      if (!Hive.isAdapterRegistered(HiveTableConstant.batchTypeId)) {
-        Hive.registerAdapter(BatchHiveModelAdapter());
-      }
-      if (!Hive.isAdapterRegistered(HiveTableConstant.authTypeId)) {
-        Hive.registerAdapter(AuthHiveModelAdapter());
-      }
-      if (!Hive.isAdapterRegistered(HiveTableConstant.itemTypeId)) {
-        Hive.registerAdapter(ItemHiveModelAdapter());
-      }
-      if (!Hive.isAdapterRegistered(HiveTableConstant.categoryTypeId)) {
-        Hive.registerAdapter(CategoryHiveModelAdapter());
-      }
+    if (!Hive.isAdapterRegistered(HiveTableConstant.batchTypeId)) {
+      Hive.registerAdapter(BatchHiveModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTableConstant.studentTypeId)) {
+      Hive.registerAdapter(AuthHiveModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTableConstant.iteTypeId)) {
+      Hive.registerAdapter(ItemHiveModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTableConstant.categoryTypeId)) {
+      Hive.registerAdapter(CategoryHiveModelAdapter());
     }
   }
 
-  Future<void> openBoxes() async {
-    if (!kIsWeb) {
-      await Hive.openBox<BatchHiveModel>(HiveTableConstant.batchTable);
-      await Hive.openBox<AuthHiveModel>(HiveTableConstant.authTable);
-      await Hive.openBox<ItemHiveModel>(HiveTableConstant.itemTable);
-    }
+  // box open
+  Future<void> _openBoxes() async {
+    await Hive.openBox<BatchHiveModel>(HiveTableConstant.batchTable);
+    await Hive.openBox<AuthHiveModel>(HiveTableConstant.studentTable);
+    await Hive.openBox<ItemHiveModel>(HiveTableConstant.itemTable);
+    await Hive.openBox<CategoryHiveModel>(HiveTableConstant.categoryTable);
   }
 
-  Future<void> close() async {
+  // box close
+  // ignore: unused_element
+  Future<void> _close() async {
     await Hive.close();
   }
 
-  //========================BATCH QUERIES==========================//
+  // ======================= Batch Queries =========================
 
   Box<BatchHiveModel> get _batchBox =>
       Hive.box<BatchHiveModel>(HiveTableConstant.batchTable);
 
-  Future<BatchHiveModel> createBatch(BatchHiveModel model) async {
-    await _batchBox.put(model.batchId, model);
-    return model;
+  Future<BatchHiveModel> createBatch(BatchHiveModel batch) async {
+    await _batchBox.put(batch.batchId, batch);
+    return batch;
   }
 
   List<BatchHiveModel> getAllBatches() {
     return _batchBox.values.toList();
   }
 
-  Future<void> updateBatch(BatchHiveModel model) async {
-    await _batchBox.put(model.batchId, model);
+  BatchHiveModel? getBatchById(String batchId) {
+    return _batchBox.get(batchId);
+  }
+
+  Future<bool> updateBatch(BatchHiveModel batch) async {
+    if (_batchBox.containsKey(batch.batchId)) {
+      await _batchBox.put(batch.batchId, batch);
+      return true;
+    }
+    return false;
   }
 
   Future<void> deleteBatch(String batchId) async {
     await _batchBox.delete(batchId);
   }
 
-  //========================AUTH QUERIES==========================//
+  // ======================= Auth Queries =========================
 
-  Box<AuthHiveModel> get _authBox {
-    if (kIsWeb) {
-      throw UnsupportedError('Hive box not available on web');
-    }
-    return Hive.box<AuthHiveModel>(HiveTableConstant.authTable);
+  Box<AuthHiveModel> get _authBox =>
+      Hive.box<AuthHiveModel>(HiveTableConstant.studentTable);
+
+  // Register user
+  Future<AuthHiveModel> register(AuthHiveModel user) async {
+    await _authBox.put(user.authId, user);
+    return user;
   }
 
-  Future<AuthHiveModel> registerUser(AuthHiveModel model) async {
-    if (isEmailExists(model.email)) {
-      throw Exception('Email already exists');
-    }
-
-    if (kIsWeb) {
-      _webStorage[model.authId!] = model;
-    } else {
-      await _authBox.put(model.authId, model);
-    }
-    return model;
-  }
-
-  Future<AuthHiveModel?> loginUser(String email, String password) async {
-    if (kIsWeb) {
-      final users = _webStorage.values.where(
+  // Login - find user by email and password
+  AuthHiveModel? login(String email, String password) {
+    try {
+      return _authBox.values.firstWhere(
         (user) => user.email == email && user.password == password,
       );
-      return users.isNotEmpty ? users.first : null;
-    } else {
-      final users = _authBox.values.where(
-        (user) => user.email == email && user.password == password,
-      );
-      return users.isNotEmpty ? users.first : null;
+    } catch (e) {
+      return null;
     }
   }
 
-  // NEW: Get User by ID
+  // Get user by ID
   AuthHiveModel? getUserById(String authId) {
-    if (kIsWeb) {
-      return _webStorage[authId];
-    } else {
-      return _authBox.get(authId);
-    }
+    return _authBox.get(authId);
   }
 
-  // NEW: Get User by Email
+  // Get user by email
   AuthHiveModel? getUserByEmail(String email) {
-    if (kIsWeb) {
-      final users = _webStorage.values.where((user) => user.email == email);
-      return users.isNotEmpty ? users.first : null;
-    } else {
-      final users = _authBox.values.where((user) => user.email == email);
-      return users.isNotEmpty ? users.first : null;
+    try {
+      return _authBox.values.firstWhere((user) => user.email == email);
+    } catch (e) {
+      return null;
     }
   }
 
-  // NEW: Update User
-  Future<void> updateUser(AuthHiveModel model) async {
-    if (kIsWeb) {
-      _webStorage[model.authId!] = model;
-    } else {
-      await _authBox.put(model.authId, model);
+  // Update user
+  Future<bool> updateUser(AuthHiveModel user) async {
+    if (_authBox.containsKey(user.authId)) {
+      await _authBox.put(user.authId, user);
+      return true;
     }
+    return false;
   }
 
-  // NEW: Delete User
+  // Delete user
   Future<void> deleteUser(String authId) async {
-    if (kIsWeb) {
-      _webStorage.remove(authId);
-    } else {
-      await _authBox.delete(authId);
-    }
+    await _authBox.delete(authId);
   }
 
-  //==================Item queries ====================//
+  // ======================= Item Queries =========================
+
   Box<ItemHiveModel> get _itemBox =>
       Hive.box<ItemHiveModel>(HiveTableConstant.itemTable);
 
@@ -252,20 +245,9 @@ class HiveService {
     await _itemBox.delete(itemId);
   }
 
-  AuthHiveModel? getCurrentUser(String authId) {
-    return getUserById(authId);
-  }
+  // ======================= Category Queries =========================
 
-  bool isEmailExists(String email) {
-    if (kIsWeb) {
-      return _webStorage.values.any((user) => user.email == email);
-    } else {
-      return _authBox.values.any((user) => user.email == email);
-    }
-  }
-
-
-   Box<CategoryHiveModel> get _categoryBox =>
+  Box<CategoryHiveModel> get _categoryBox =>
       Hive.box<CategoryHiveModel>(HiveTableConstant.categoryTable);
 
   Future<CategoryHiveModel> createCategory(CategoryHiveModel category) async {

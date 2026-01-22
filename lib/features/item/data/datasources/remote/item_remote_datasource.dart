@@ -8,7 +8,6 @@ import 'package:lost_n_found/core/services/storage/token_service.dart';
 import 'package:lost_n_found/features/item/data/datasources/item_datasource.dart';
 import 'package:lost_n_found/features/item/data/models/item_api_model.dart';
 
-
 final itemRemoteDatasourceProvider = Provider<IItemRemoteDataSource>((ref) {
   return ItemRemoteDatasource(
     apiClient: ref.read(apiClientProvider),
@@ -27,20 +26,20 @@ class ItemRemoteDatasource implements IItemRemoteDataSource {
        _tokenService = tokenService;
 
   @override
-  Future<String> uploadImage(File image) async {
-    final fileName = image.path.split('/').last;
+  Future<String> uploadPhoto(File photo) async {
+    final fileName = photo.path.split('/').last;
     final formData = FormData.fromMap({
-      'itemPhoto':  await MultipartFile.fromFile(image.path, filename: fileName),
+      'itemPhoto': await MultipartFile.fromFile(photo.path, filename: fileName),
     });
     // Get token from token service
-    final token =  _tokenService.getToken();
+    final token = await _tokenService.getToken();
     final response = await _apiClient.uploadFile(
       ApiEndpoints.itemUploadPhoto,
       formData: formData,
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
 
-    return response.data['data'] ;
+    return response.data['data'];
   }
 
   @override
@@ -50,7 +49,7 @@ class ItemRemoteDatasource implements IItemRemoteDataSource {
       'itemVideo': await MultipartFile.fromFile(video.path, filename: fileName),
     });
     // Get token from token service
-    final token =  _tokenService.getToken();
+    final token = await _tokenService.getToken();
     final response = await _apiClient.uploadFile(
       ApiEndpoints.itemUploadVideo,
       formData: formData,
@@ -60,10 +59,9 @@ class ItemRemoteDatasource implements IItemRemoteDataSource {
     return response.data['data'];
   }
 
-
-   @override
+  @override
   Future<ItemApiModel> createItem(ItemApiModel item) async {
-    final token =  _tokenService.getToken();
+    final token = await _tokenService.getToken();
     final response = await _apiClient.post(
       ApiEndpoints.items,
       data: item.toJson(),
@@ -139,14 +137,11 @@ class ItemRemoteDatasource implements IItemRemoteDataSource {
 
   @override
   Future<bool> deleteItem(String itemId) async {
-    final token =  _tokenService.getToken();
+    final token = await _tokenService.getToken();
     await _apiClient.delete(
       ApiEndpoints.itemById(itemId),
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
     return true;
   }
-
-
-
 }

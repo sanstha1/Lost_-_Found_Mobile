@@ -11,120 +11,122 @@ import 'package:lost_n_found/features/batch/data/models/batch_hive_model.dart';
 import 'package:lost_n_found/features/batch/domain/entities/batch_entity.dart';
 import 'package:lost_n_found/features/batch/domain/repositories/batch_repository.dart';
 
-//step 14 paxi ya auney
-//internet on
+// Create provider
 final batchRepositoryProvider = Provider<IBatchRepository>((ref) {
-  final batchLocalDatasource = ref.read(batchLocalDataSourceProvider);
+  final batchLocalDatasource = ref.read(batchLocalDatasourceProvider);
   final batchRemoteDataSource = ref.read(batchRemoteProvider);
   final networkInfo = ref.read(networkInfoProvider);
   return BatchRepository(
-    datasource: batchLocalDatasource,
+    batchDatasource: batchLocalDatasource,
     batchRemoteDataSource: batchRemoteDataSource,
     networkInfo: networkInfo,
   );
 });
 
 class BatchRepository implements IBatchRepository {
-  //yo class local datasource mathi dependent xa
-  //Ibatch data source use garnu ko karan paxi internet hudako lagi
   final IBatchLocalDataSource _batchLocalDataSource;
-  //remote
   final IBatchRemoteDataSource _batchRemoteDataSource;
   final NetworkInfo _networkInfo;
 
   BatchRepository({
-    required IBatchLocalDataSource datasource,
+    required IBatchLocalDataSource batchDatasource,
     required IBatchRemoteDataSource batchRemoteDataSource,
     required NetworkInfo networkInfo,
-  }) : _batchLocalDataSource = datasource,
+  }) : _batchLocalDataSource = batchDatasource,
        _batchRemoteDataSource = batchRemoteDataSource,
        _networkInfo = networkInfo;
+
   @override
-  Future<Either<Failure, bool>> createBatch(BatchEntity entity) async {
+  Future<Either<Failure, bool>> createBatch(BatchEntity batch) async {
     try {
-      //entity lai model ma conversion garnu paryo
-      final model = BatchHiveModel.fromEntity(entity);
-      final result = await _batchLocalDataSource.createBatch(model);
+      // conversion
+      // entity lai model ma convert gara
+      final batchModel = BatchHiveModel.fromEntity(batch);
+      final result = await _batchLocalDataSource.createBatch(batchModel);
       if (result) {
-        return Right(true);
+        return const Right(true);
       }
-      return Left(LocalDatabaseFailure(message: 'Failed to create batch'));
+      return const Left(
+        LocalDatabaseFailure(message: "Failed to create a batch"),
+      );
     } catch (e) {
       return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, bool>> deleteBatch(String batchId) {
-    // TODO: implement deleteBatch
-    throw UnimplementedError();
+  Future<Either<Failure, bool>> deleteBatch(String batchId) async {
+    try {
+      final result = await _batchLocalDataSource.deleteBatch(batchId);
+      if (result) {
+        return Right(true);
+      }
+
+      return Left(LocalDatabaseFailure(message: ' Failed to delete batch'));
+    } catch (e) {
+      return Left(LocalDatabaseFailure(message: e.toString()));
+    }
   }
 
   @override
   Future<Either<Failure, List<BatchEntity>>> getAllBatches() async {
-    // Try to fetch from remote first if connected
+    // internet cha ki chaina
     if (await _networkInfo.isConnected) {
       try {
-        //api model capture
+        // api model lai capture garyu
         final apiModels = await _batchRemoteDataSource.getAllBatches();
-        //convert to entity
+        // convert to entty
         final result = BatchApiModel.toEntityList(apiModels);
 
         return Right(result);
       } on DioException catch (e) {
-        // Network error - try to fallback to local cache
-        try {
-          final models = await _batchLocalDataSource.getAllBatches();
-          final entities = BatchHiveModel.toEntityList(models);
-
-          // Return cached data with a warning
-          return Right(entities);
-        } catch (_) {
-          // No cached data available, return the network error
-          return Left(
-            ApiFailure(
-              statusCode: e.response?.statusCode,
-              message:
-                  e.response?.data['message'] ??
-                  'Failed to load batches. Check your connection.',
-            ),
-          );
-        }
-      } catch (e) {
-        // Other errors - try to fallback to local cache
-        try {
-          final models = await _batchLocalDataSource.getAllBatches();
-          final entities = BatchHiveModel.toEntityList(models);
-          return Right(entities);
-        } catch (_) {
-          return Left(LocalDatabaseFailure(message: e.toString()));
-        }
-      }
-    } else {
-      // No internet connection - use local cache
-      try {
-        final models = await _batchLocalDataSource.getAllBatches();
-        final entities = BatchHiveModel.toEntityList(models); //conversion
-        return Right(entities);
-      } catch (e) {
         return Left(
-          LocalDatabaseFailure(
-            message: 'No internet and no cached data available',
+          ApiFailure(
+            statusCode: e.response?.statusCode,
+            message: e.response?.data['message'] ?? 'Failed to fetch batches',
           ),
         );
+      } catch (e) {
+        return Left(LocalDatabaseFailure(message: e.toString()));
+      }
+    } else {
+      try {
+        final models = await _batchLocalDataSource.getAllBatches();
+        final entities = BatchHiveModel.toEntityList(models);
+        return Right(entities);
+      } catch (e) {
+        return Left(LocalDatabaseFailure(message: e.toString()));
       }
     }
   }
 
   @override
-  Future<Either<Failure, BatchEntity>> getBatchById(String batchId) {
-    // TODO: implement getBatchById
-    throw UnimplementedError();
+  Future<Either<Failure, BatchEntity>> getBatchById(String batchId) async {
+    try {
+      final model = await _batchLocalDataSource.getBatchById(batchId);
+      if (model != null) {
+        final entity = model.toEntity();
+        return Right(entity);
+      }
+      return Left(LocalDatabaseFailure(message: 'Batch not found'));
+    } catch (e) {
+      return Left(LocalDatabaseFailure(message: e.toString()));
+    }
   }
 
   @override
-  Future<Either<Failure, bool>> updateBatch(BatchEntity entity) {
-    // TODO: implement updateBatch
-    throw UnimplementedError();
+  Future<Either<Failure, bool>> updateBatch(BatchEntity batch) async {
+    try {
+      final batchModel = BatchHiveModel.fromEntity(batch);
+      final result = await _batchLocalDataSource.updateBatch(batchModel);
+      if (result) {
+        return const Right(true);
+      }
+      return const Left(
+        LocalDatabaseFailure(message: "Failed to update batch"),
+      );
+    } catch (e) {
+      return Left(LocalDatabaseFailure(message: e.toString()));
+    }
   }
 }

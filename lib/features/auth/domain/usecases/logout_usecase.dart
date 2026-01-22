@@ -5,13 +5,13 @@ import 'package:lost_n_found/core/usecases/app_usecase.dart';
 import 'package:lost_n_found/features/auth/data/repositories/auth_repository.dart';
 import 'package:lost_n_found/features/auth/domain/repositories/auth_repository.dart';
 
-//provider for logout usecase
+// Create Provider
 final logoutUsecaseProvider = Provider<LogoutUsecase>((ref) {
   final authRepository = ref.read(authRepositoryProvider);
   return LogoutUsecase(authRepository: authRepository);
 });
 
-class LogoutUsecase implements UsecaseWithoutParams<bool> {
+class LogoutUsecase implements UsecaseWithoutParms<bool> {
   final IAuthRepository _authRepository;
 
   LogoutUsecase({required IAuthRepository authRepository})

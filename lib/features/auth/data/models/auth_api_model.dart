@@ -7,8 +7,8 @@ class AuthApiModel {
   final String email;
   final String? phoneNumber;
   final String username;
-  final String? batchId;
   final String? password;
+  final String? batchId;
   final String? profilePicture;
   final BatchApiModel? batch;
 
@@ -18,13 +18,13 @@ class AuthApiModel {
     required this.email,
     this.phoneNumber,
     required this.username,
-    this.batchId,
     this.password,
+    this.batchId,
     this.profilePicture,
     this.batch,
   });
 
-  // toJson: Matches your database/API keys
+  // toJSON
   Map<String, dynamic> toJson() {
     return {
       "name": fullName,
@@ -37,15 +37,14 @@ class AuthApiModel {
     };
   }
 
-  // fromJson: Maps API response to the Model
+  // fromJson
   factory AuthApiModel.fromJson(Map<String, dynamic> json) {
     return AuthApiModel(
-      id: json['_id'] as String? ?? json['id'] as String?,
-      fullName: (json['fullName'] ?? json['name'] ?? '') as String,
-      email: (json['email'] ?? '') as String,
+      id: json['_id'] as String,
+      fullName: json['name'] as String,
+      email: json['email'] as String,
       phoneNumber: json['phoneNumber'] as String?,
-      username: (json['username'] ?? '') as String,
-      password: json['password'] as String?,
+      username: json['username'] as String,
       batchId: json['batchId'] as String?,
       profilePicture: json['profilePicture'] as String?,
       batch: json['batch'] != null
@@ -54,7 +53,7 @@ class AuthApiModel {
     );
   }
 
-  // toEntity: Converts Model to Domain Layer Entity
+  // toEntity
   AuthEntity toEntity() {
     return AuthEntity(
       authId: id,
@@ -63,22 +62,20 @@ class AuthApiModel {
       phoneNumber: phoneNumber,
       username: username,
       batchId: batchId,
-      password: password,
       profilePicture: profilePicture,
       batch: batch?.toEntity(),
     );
   }
 
-  // fromEntity: Converts Domain Layer Entity to Model
+  // fromEntity
   factory AuthApiModel.fromEntity(AuthEntity entity) {
     return AuthApiModel(
-      // id: entity.authId,
       fullName: entity.fullName,
       email: entity.email,
       phoneNumber: entity.phoneNumber,
       username: entity.username,
-      batchId: entity.batchId,
       password: entity.password,
+      batchId: entity.batchId,
       profilePicture: entity.profilePicture,
       batch: entity.batch != null
           ? BatchApiModel.fromEntity(entity.batch!)
@@ -86,7 +83,7 @@ class AuthApiModel {
     );
   }
 
-  //to Entity list
+  // toEntityList
   static List<AuthEntity> toEntityList(List<AuthApiModel> models) {
     return models.map((model) => model.toEntity()).toList();
   }

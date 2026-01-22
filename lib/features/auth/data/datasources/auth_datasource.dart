@@ -10,14 +10,10 @@ abstract interface class IAuthLocalDataSource {
   Future<AuthHiveModel?> getUserByEmail(String email);
   Future<bool> updateUser(AuthHiveModel user);
   Future<bool> deleteUser(String authId);
-
-  //email exists
-  Future<bool> isEmailExists(String email);
 }
 
 abstract interface class IAuthRemoteDataSource {
   Future<AuthApiModel> register(AuthApiModel user);
   Future<AuthApiModel?> login(String email, String password);
   Future<AuthApiModel?> getUserById(String authId);
-
 }

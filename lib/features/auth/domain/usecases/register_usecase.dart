@@ -7,59 +7,57 @@ import 'package:lost_n_found/features/auth/data/repositories/auth_repository.dar
 import 'package:lost_n_found/features/auth/domain/entities/auth_entity.dart';
 import 'package:lost_n_found/features/auth/domain/repositories/auth_repository.dart';
 
-class RegisterUsecaseParams extends Equatable {
+class RegisterParams extends Equatable {
   final String fullName;
   final String email;
-  final String username;      // Added field
-  final String? phoneNumber;  // Consolidated field
-  final String? batchId;     // Made nullable to match Entity
+  final String username;
   final String password;
+  final String? phoneNumber;
+  final String? batchId;
 
-  const RegisterUsecaseParams({
+  const RegisterParams({
     required this.fullName,
     required this.email,
     required this.username,
+    required this.password,
     this.phoneNumber,
     this.batchId,
-    required this.password,
   });
 
   @override
   List<Object?> get props => [
-        fullName,
-        email,
-        username,
-        phoneNumber,
-        batchId,
-        password,
-      ];
+    fullName,
+    email,
+    username,
+    password,
+    phoneNumber,
+    batchId,
+  ];
 }
 
-// Provider
+// Create Provider
 final registerUsecaseProvider = Provider<RegisterUsecase>((ref) {
   final authRepository = ref.read(authRepositoryProvider);
   return RegisterUsecase(authRepository: authRepository);
 });
 
-class RegisterUsecase
-    implements UsecaseWithParams<bool, RegisterUsecaseParams> {
+class RegisterUsecase implements UsecaseWithParms<bool, RegisterParams> {
   final IAuthRepository _authRepository;
 
   RegisterUsecase({required IAuthRepository authRepository})
-      : _authRepository = authRepository;
+    : _authRepository = authRepository;
 
   @override
-  Future<Either<Failure, bool>> call(RegisterUsecaseParams params) {
-    // Creating the Entity with updated field names
-    final entity = AuthEntity(
+  Future<Either<Failure, bool>> call(RegisterParams params) {
+    final authEntity = AuthEntity(
       fullName: params.fullName,
       email: params.email,
       username: params.username,
-      phoneNumber: params.phoneNumber ?? '',
-      batchId: params.batchId,
       password: params.password,
+      phoneNumber: params.phoneNumber,
+      batchId: params.batchId,
     );
-    
-    return _authRepository.register(entity);
+
+    return _authRepository.register(authEntity);
   }
 }

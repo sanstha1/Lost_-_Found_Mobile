@@ -16,10 +16,9 @@ abstract interface class IItemLocalDataSource {
 }
 
 abstract interface class IItemRemoteDataSource {
-  Future<String> uploadImage(File image);
+  Future<String> uploadPhoto(File photo);
   Future<String> uploadVideo(File video);
-
-   Future<ItemApiModel> createItem(ItemApiModel item);
+  Future<ItemApiModel> createItem(ItemApiModel item);
   Future<List<ItemApiModel>> getAllItems();
   Future<ItemApiModel> getItemById(String itemId);
   Future<List<ItemApiModel>> getItemsByUser(String userId);
@@ -28,11 +27,4 @@ abstract interface class IItemRemoteDataSource {
   Future<List<ItemApiModel>> getItemsByCategory(String categoryId);
   Future<bool> updateItem(ItemApiModel item);
   Future<bool> deleteItem(String itemId);
-
-
-
-
-
-
-
 }

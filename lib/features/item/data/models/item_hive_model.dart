@@ -5,7 +5,7 @@ import 'package:uuid/uuid.dart';
 
 part 'item_hive_model.g.dart';
 
-@HiveType(typeId: HiveTableConstant.itemTypeId)
+@HiveType(typeId: HiveTableConstant.iteTypeId)
 class ItemHiveModel extends HiveObject {
   @HiveField(0)
   final String? itemId;

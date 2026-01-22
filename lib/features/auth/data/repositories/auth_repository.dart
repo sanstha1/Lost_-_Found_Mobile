@@ -11,14 +11,14 @@ import 'package:lost_n_found/features/auth/data/models/auth_hive_model.dart';
 import 'package:lost_n_found/features/auth/domain/entities/auth_entity.dart';
 import 'package:lost_n_found/features/auth/domain/repositories/auth_repository.dart';
 
-// Provider
+// Create provider
 final authRepositoryProvider = Provider<IAuthRepository>((ref) {
-  final authDataSource = ref.read(authLocalDatasourceProvider);
-  final authRemoteDataSource = ref.read(authRemoteDataSourceProvider);
+  final authDatasource = ref.read(authLocalDatasourceProvider);
+  final authRemoteDatasource = ref.read(authRemoteDatasourceProvider);
   final networkInfo = ref.read(networkInfoProvider);
   return AuthRepository(
-    authDatasource: authDataSource,
-    authRemoteDataSource: authRemoteDataSource,
+    authDatasource: authDatasource,
+    authRemoteDataSource: authRemoteDatasource,
     networkInfo: networkInfo,
   );
 });
@@ -37,16 +37,47 @@ class AuthRepository implements IAuthRepository {
        _networkInfo = networkInfo;
 
   @override
-  Future<Either<Failure, AuthEntity>> getCurrentUser() async {
-    try {
-      final user = await _authDataSource.getCurrentUser();
-      if (user != null) {
-        final entity = user.toEntity();
-        return Right(entity);
+  Future<Either<Failure, bool>> register(AuthEntity user) async {
+    if (await _networkInfo.isConnected) {
+      try {
+        // remote ma ja
+        final apiModel = AuthApiModel.fromEntity(user);
+        await _authRemoteDataSource.register(apiModel);
+        return const Right(true);
+      } on DioException catch (e) {
+        return Left(
+          ApiFailure(
+            message: e.response?.data['message'] ?? 'Registration failed',
+            statusCode: e.response?.statusCode,
+          ),
+        );
+      } catch (e) {
+        return Left(ApiFailure(message: e.toString()));
       }
-      return Left(LocalDatabaseFailure(message: 'No user logged in'));
-    } catch (e) {
-      return Left(LocalDatabaseFailure(message: e.toString()));
+    } else {
+      try {
+        // Check if email already exists
+        final existingUser = await _authDataSource.getUserByEmail(user.email);
+        if (existingUser != null) {
+          return const Left(
+            LocalDatabaseFailure(message: "Email already registered"),
+          );
+        }
+
+        final authModel = AuthHiveModel(
+          fullName: user.fullName,
+          email: user.email,
+          phoneNumber: user.phoneNumber,
+          username: user.username,
+          password: user.password,
+          batchId: user.batchId,
+          profilePicture: user.profilePicture,
+        );
+        await _authDataSource.register(authModel);
+        return const Right(true);
+      } catch (e) {
+        return Left(LocalDatabaseFailure(message: e.toString()));
+      }
     }
   }
 
@@ -62,27 +93,44 @@ class AuthRepository implements IAuthRepository {
           final entity = apiModel.toEntity();
           return Right(entity);
         }
-        return const Left(ApiFailure(message: 'Invalid Credentials'));
+        return const Left(ApiFailure(message: "Invalid credentials"));
       } on DioException catch (e) {
         return Left(
-          ApiFailure(message: e.response?.data['message'] ?? 'Login Failed'),
+          ApiFailure(
+            message: e.response?.data['message'] ?? 'Login failed',
+            statusCode: e.response?.statusCode,
+          ),
         );
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
       }
     } else {
       try {
-        final user = await _authDataSource.login(email, password);
-        if (user != null) {
-          final entity = user.toEntity();
+        final model = await _authDataSource.login(email, password);
+        if (model != null) {
+          final entity = model.toEntity();
           return Right(entity);
         }
         return const Left(
-          LocalDatabaseFailure(message: 'Invalid email or password'),
+          LocalDatabaseFailure(message: "Invalid email or password"),
         );
       } catch (e) {
         return Left(LocalDatabaseFailure(message: e.toString()));
       }
+    }
+  }
+
+  @override
+  Future<Either<Failure, AuthEntity>> getCurrentUser() async {
+    try {
+      final model = await _authDataSource.getCurrentUser();
+      if (model != null) {
+        final entity = model.toEntity();
+        return Right(entity);
+      }
+      return const Left(LocalDatabaseFailure(message: "No user logged in"));
+    } catch (e) {
+      return Left(LocalDatabaseFailure(message: e.toString()));
     }
   }
 
@@ -93,104 +141,7 @@ class AuthRepository implements IAuthRepository {
       if (result) {
         return const Right(true);
       }
-      return const Left(LocalDatabaseFailure(message: "failed to logout"));
-    } catch (e) {
-      return Left(LocalDatabaseFailure(message: e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, bool>> register(AuthEntity entity) async {
-    if (await _networkInfo.isConnected) {
-      //remote ma janey
-      //entity lai model ma convert
-      try {
-        final apiModel = AuthApiModel.fromEntity(entity);
-        await _authRemoteDataSource.register(apiModel);
-        return const Right(true);
-      } on DioException catch (e) {
-        return Left(
-          ApiFailure(
-            message: e.response?.data['message'] ?? 'Registration Failed',
-            statusCode: e.response?.statusCode,
-          ),
-        );
-      } catch (e) {
-        return Left(ApiFailure(message: e.toString()));
-      }
-    } else {
-      try {
-        //check if email already exists
-        final existingUser = await _authDataSource.getUserByEmail(entity.email);
-        if (existingUser != null) {
-          return const Left(
-            LocalDatabaseFailure(message: 'Email already Registered'),
-          );
-        }
-
-        final authModel = AuthHiveModel(
-          fullName: entity.fullName,
-          email: entity.email,
-          phoneNumber: entity.phoneNumber,
-          username: entity.username,
-          password: entity.password,
-          batchId: entity.batchId,
-          profilePicture: entity.profilePicture,
-        );
-        await _authDataSource.register(authModel);
-
-        return const Right(true);
-      } catch (e) {
-        return Left(LocalDatabaseFailure(message: e.toString()));
-      }
-    }
-  }
-
-  @override
-  Future<bool> isEmailExists(String email) async {
-    try {
-      return await _authDataSource.isEmailExists(email);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  @override
-  Future<Either<Failure, bool>> deleteUser(String authId) async {
-    try {
-      final result = await _authDataSource.deleteUser(authId);
-      return Right(result);
-    } catch (e) {
-      return Left(LocalDatabaseFailure(message: e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, AuthEntity?>> getUserByEmail(String email) async {
-    try {
-      final user = await _authDataSource.getUserByEmail(email);
-      return Right(user?.toEntity());
-    } catch (e) {
-      return Left(LocalDatabaseFailure(message: e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, AuthEntity?>> getUserById(String authId) async {
-    try {
-      final user = await _authDataSource.getUserById(authId);
-      return Right(user?.toEntity());
-    } catch (e) {
-      return Left(LocalDatabaseFailure(message: e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, bool>> updateUser(AuthEntity entity) async {
-    try {
-      final model = AuthHiveModel.fromEntity(entity);
-      final result = await _authDataSource.updateUser(model);
-      return Right(result);
+      return const Left(LocalDatabaseFailure(message: "Failed to logout"));
     } catch (e) {
       return Left(LocalDatabaseFailure(message: e.toString()));
     }

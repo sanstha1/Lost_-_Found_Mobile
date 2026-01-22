@@ -6,18 +6,18 @@ import 'package:lost_n_found/features/batch/data/repositories/batch_repository.d
 import 'package:lost_n_found/features/batch/domain/entities/batch_entity.dart';
 import 'package:lost_n_found/features/batch/domain/repositories/batch_repository.dart';
 
-//step 16 paxi ya auney
-
+// Create Provider
 final getAllBatchUsecaseProvider = Provider<GetAllBatchUsecase>((ref) {
-  return GetAllBatchUsecase(batchRepository: ref.read(batchRepositoryProvider));
+  final batchRepository = ref.read(batchRepositoryProvider);
+  return GetAllBatchUsecase(batchRepository: batchRepository);
 });
 
-class GetAllBatchUsecase implements UsecaseWithoutParams<List<BatchEntity>> {
-  final IBatchRepository
-  _batchRepository; //esma local database use bhairaxa so yo repo use gareko to make a clear choice
+class GetAllBatchUsecase implements UsecaseWithoutParms<List<BatchEntity>> {
+  final IBatchRepository _batchRepository;
 
   GetAllBatchUsecase({required IBatchRepository batchRepository})
     : _batchRepository = batchRepository;
+
   @override
   Future<Either<Failure, List<BatchEntity>>> call() {
     return _batchRepository.getAllBatches();

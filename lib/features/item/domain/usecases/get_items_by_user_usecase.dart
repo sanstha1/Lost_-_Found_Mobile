@@ -22,11 +22,11 @@ final getItemsByUserUsecaseProvider = Provider<GetItemsByUserUsecase>((ref) {
 });
 
 class GetItemsByUserUsecase
-    implements UsecaseWithParams<List<ItemEntity>, GetItemsByUserParams> {
+    implements UsecaseWithParms<List<ItemEntity>, GetItemsByUserParams> {
   final IItemRepository _itemRepository;
 
   GetItemsByUserUsecase({required IItemRepository itemRepository})
-      : _itemRepository = itemRepository;
+    : _itemRepository = itemRepository;
 
   @override
   Future<Either<Failure, List<ItemEntity>>> call(GetItemsByUserParams params) {

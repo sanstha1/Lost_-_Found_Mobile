@@ -1,5 +1,3 @@
-//internet xa ki xaina check garney
-
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -17,22 +15,21 @@ class NetworkInfo implements INetworkInfo {
   final Connectivity _connectivity;
 
   NetworkInfo(this._connectivity);
+
   @override
   Future<bool> get isConnected async {
-    final hasInternet = await _isInternetReallyAvailable();
+    // First try actual internet connection (more reliable for simulators)
+    final hasInternet = await _hasActualInternetConnection();
     if (hasInternet) {
       return true;
     }
 
-    //check wifi or mobile data is on
-    final result = await _connectivity
-        .checkConnectivity(); //check garney kaam esle garxa wifi ki mobile data bhanera
+    // Fallback to connectivity check
+    final result = await _connectivity.checkConnectivity();
     return !result.contains(ConnectivityResult.none);
   }
 
-  //internet xa ki nai check garney
-
-  Future<bool> _isInternetReallyAvailable() async {
+  Future<bool> _hasActualInternetConnection() async {
     try {
       final result = await InternetAddress.lookup('google.com');
       return result.isNotEmpty && result[0].rawAddress.isNotEmpty;

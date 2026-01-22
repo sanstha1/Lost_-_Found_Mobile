@@ -1,13 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lost_n_found/core/services/hive/hive_service.dart';
 import 'package:lost_n_found/core/services/storage/user_session_service.dart';
 import 'package:lost_n_found/features/auth/data/datasources/auth_datasource.dart';
 import 'package:lost_n_found/features/auth/data/models/auth_hive_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+// Create provider
 final authLocalDatasourceProvider = Provider<AuthLocalDatasource>((ref) {
   final hiveService = ref.read(hiveServiceProvider);
   final userSessionService = ref.read(userSessionServiceProvider);
-
   return AuthLocalDatasource(
     hiveService: hiveService,
     userSessionService: userSessionService,
@@ -26,27 +26,23 @@ class AuthLocalDatasource implements IAuthLocalDataSource {
 
   @override
   Future<AuthHiveModel> register(AuthHiveModel user) async {
-    try {
-      await _hiveService.registerUser(user);
-      return user; // Return the user object as required by the new interface
-    } catch (e) {
-      throw Exception('Registration failed: ${e.toString()}');
-    }
+    return await _hiveService.register(user);
   }
 
   @override
   Future<AuthHiveModel?> login(String email, String password) async {
     try {
-      final user = await _hiveService.loginUser(email, password);
-      if (user != null) {
+      final user = _hiveService.login(email, password);
+      if (user != null && user.authId != null) {
+        // Save user session to SharedPreferences : Pachi app restart vayo vani pani user logged in rahos
         await _userSessionService.saveUserSession(
           userId: user.authId!,
           email: user.email,
-          username: user.username,
           fullName: user.fullName,
+          username: user.username,
           phoneNumber: user.phoneNumber,
           batchId: user.batchId,
-          profileImage: user.profilePicture ?? '',
+          profilePicture: user.profilePicture,
         );
       }
       return user;
@@ -58,60 +54,58 @@ class AuthLocalDatasource implements IAuthLocalDataSource {
   @override
   Future<AuthHiveModel?> getCurrentUser() async {
     try {
-      final userId = _userSessionService.getUserId();
-      if (userId != null) {
-        return await _hiveService.getCurrentUser(userId);
+      // Check if user is logged in
+      if (!_userSessionService.isLoggedIn()) {
+        return null;
       }
-      return null;
+
+      // Get user ID from session
+      final userId = _userSessionService.getCurrentUserId();
+      if (userId == null) {
+        return null;
+      }
+
+      // Fetch user from Hive database
+      return _hiveService.getUserById(userId);
     } catch (e) {
-      throw Exception('Failed to get current user: ${e.toString()}');
+      return null;
     }
   }
 
   @override
   Future<bool> logout() async {
     try {
-      await _userSessionService.clearUserSession();
+      await _userSessionService.clearSession();
       return true;
     } catch (e) {
-      throw Exception('Logout failed: ${e.toString()}');
-    }
-  }
-
-  @override
-  Future<bool> isEmailExists(String email) async {
-    try {
-      return await _hiveService.isEmailExists(email);
-    } catch (e) {
-      throw Exception('Failed to check email: ${e.toString()}');
+      return false;
     }
   }
 
   @override
   Future<AuthHiveModel?> getUserById(String authId) async {
     try {
-      return await _hiveService.getUserById(authId);
+      return _hiveService.getUserById(authId);
     } catch (e) {
-      throw Exception('Failed to get user by ID: ${e.toString()}');
+      return null;
     }
   }
 
   @override
   Future<AuthHiveModel?> getUserByEmail(String email) async {
     try {
-      return await _hiveService.getUserByEmail(email);
+      return _hiveService.getUserByEmail(email);
     } catch (e) {
-      throw Exception('Failed to get user by email: ${e.toString()}');
+      return null;
     }
   }
 
   @override
   Future<bool> updateUser(AuthHiveModel user) async {
     try {
-      await _hiveService.updateUser(user);
-      return true;
+      return await _hiveService.updateUser(user);
     } catch (e) {
-      throw Exception('Failed to update user: ${e.toString()}');
+      return false;
     }
   }
 
@@ -121,7 +115,7 @@ class AuthLocalDatasource implements IAuthLocalDataSource {
       await _hiveService.deleteUser(authId);
       return true;
     } catch (e) {
-      throw Exception('Failed to delete user: ${e.toString()}');
+      return false;
     }
   }
 }

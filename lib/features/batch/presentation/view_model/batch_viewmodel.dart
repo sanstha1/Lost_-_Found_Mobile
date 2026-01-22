@@ -1,63 +1,132 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lost_n_found/features/batch/domain/usecases/create_batch_usecase.dart';
+import 'package:lost_n_found/features/batch/domain/usecases/delete_batch_usecase.dart';
 import 'package:lost_n_found/features/batch/domain/usecases/get_all_batch_usecase.dart';
+import 'package:lost_n_found/features/batch/domain/usecases/get_batch_byid_usecase.dart';
 import 'package:lost_n_found/features/batch/domain/usecases/update_batch_usecase.dart';
 import 'package:lost_n_found/features/batch/presentation/state/batch_state.dart';
 
-//after step 18 ya auney pheri
-final batchViewModelProvider = NotifierProvider<BatchViewModel, BatchState>(() {
-  return BatchViewModel();
-});
+final batchViewModelProvider = NotifierProvider<BatchViewModel, BatchState>(
+  BatchViewModel.new,
+);
 
 class BatchViewModel extends Notifier<BatchState> {
   late final GetAllBatchUsecase _getAllBatchUsecase;
-  late final UpdateBatchUsecase _updateBatchUsecase;
+  late final GetBatchByIdUsecase _getBatchByIdUsecase;
   late final CreateBatchUsecase _createBatchUsecase;
+  late final UpdateBatchUsecase _updateBatchUsecase;
+  late final DeleteBatchUsecase _deleteBatchUsecase;
+
   @override
   BatchState build() {
-    //initialization garnu paryo
-    //this is also after step 18
     _getAllBatchUsecase = ref.read(getAllBatchUsecaseProvider);
-    _updateBatchUsecase = ref.read(updateBatchUsecaseProvider);
+    _getBatchByIdUsecase = ref.read(getBatchByIdUsecaseProvider);
     _createBatchUsecase = ref.read(createBatchUsecaseProvider);
-    return BatchState(); //inital state
+    _updateBatchUsecase = ref.read(updateBatchUsecaseProvider);
+    _deleteBatchUsecase = ref.read(deleteBatchUsecaseProvider);
+    return const BatchState();
   }
 
   Future<void> getAllBatches() async {
-    state = state.copyWith(status: BatchStatus.loading);
+    state = state.copyWith(status: BatchStatus.loading, selectedBatch: null);
+
     final result = await _getAllBatchUsecase();
 
     result.fold(
-      (left) {
-        state = state.copyWith(
-          status: BatchStatus.error,
-          errorMessage: left.message,
-        );
-      },
-      (batches) {
-        state = state.copyWith(status: BatchStatus.loaded, batches: batches);
+      (failure) => state = state.copyWith(
+        status: BatchStatus.error,
+        errorMessage: failure.message,
+      ),
+      (batches) =>
+          state = state.copyWith(status: BatchStatus.loaded, batches: batches),
+    );
+  }
+
+  Future<void> getBatchById(String batchId) async {
+    state = state.copyWith(status: BatchStatus.loading);
+
+    final result = await _getBatchByIdUsecase(
+      GetBatchByIdParams(batchId: batchId),
+    );
+
+    result.fold(
+      (failure) => state = state.copyWith(
+        status: BatchStatus.error,
+        errorMessage: failure.message,
+      ),
+      (batch) => state = state.copyWith(
+        status: BatchStatus.loaded,
+        selectedBatch: batch,
+      ),
+    );
+  }
+
+  Future<void> createBatch(String batchName) async {
+    state = state.copyWith(status: BatchStatus.loading);
+
+    final result = await _createBatchUsecase(
+      CreateBatchParams(batchName: batchName),
+    );
+
+    result.fold(
+      (failure) => state = state.copyWith(
+        status: BatchStatus.error,
+        errorMessage: failure.message,
+      ),
+      (success) {
+        state = state.copyWith(status: BatchStatus.created);
+        getAllBatches();
       },
     );
   }
 
-  // future ma create batch case garau
-  Future<void> createBatch(String batchName) async {
-    //progress bar suru ma ghumaunu paryo using copywith
+  Future<void> updateBatch({
+    required String batchId,
+    required String batchName,
+    String? status,
+  }) async {
     state = state.copyWith(status: BatchStatus.loading);
 
-    final result = await _createBatchUsecase(
-      CreateBatchUsecaseParams(batchName: batchName),
+    final result = await _updateBatchUsecase(
+      UpdateBatchParams(batchId: batchId, batchName: batchName, status: status),
     );
+
     result.fold(
-      (left) {
-        state = state.copyWith(
-          status: BatchStatus.error,
-          errorMessage: left.message,
-        );
-      },
-      (right) {
-        state = state.copyWith(status: BatchStatus.loaded);
+      (failure) => state = state.copyWith(
+        status: BatchStatus.error,
+        errorMessage: failure.message,
+      ),
+      (success) {
+        state = state.copyWith(status: BatchStatus.updated);
+        getAllBatches();
       },
     );
+  }
+
+  Future<void> deleteBatch(String batchId) async {
+    state = state.copyWith(status: BatchStatus.loading);
+
+    final result = await _deleteBatchUsecase(
+      DeleteBatchParams(batchId: batchId),
+    );
+
+    result.fold(
+      (failure) => state = state.copyWith(
+        status: BatchStatus.error,
+        errorMessage: failure.message,
+      ),
+      (success) {
+        state = state.copyWith(status: BatchStatus.deleted);
+        getAllBatches();
+      },
+    );
+  }
+
+  void clearError() {
+    state = state.copyWith(errorMessage: null);
+  }
+
+  void clearSelectedBatch() {
+    state = state.copyWith(selectedBatch: null);
   }
 }

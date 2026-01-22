@@ -30,6 +30,7 @@ class _SignupPageState extends ConsumerState<SignupPage> {
   String? _selectedBatch;
   String _selectedCountryCode = '+977'; // Default Nepal
 
+  // Country codes
   final List<Map<String, String>> _countryCodes = [
     {'code': '+977', 'name': 'Nepal', 'flag': '🇳🇵'},
     {'code': '+91', 'name': 'India', 'flag': '🇮🇳'},
@@ -37,14 +38,6 @@ class _SignupPageState extends ConsumerState<SignupPage> {
     {'code': '+44', 'name': 'UK', 'flag': '🇬🇧'},
     {'code': '+86', 'name': 'China', 'flag': '🇨🇳'},
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(() {
-      ref.read(batchViewModelProvider.notifier).getAllBatches();
-    });
-  }
 
   @override
   void dispose() {
@@ -58,16 +51,21 @@ class _SignupPageState extends ConsumerState<SignupPage> {
 
   Future<void> _handleSignup() async {
     if (!_agreedToTerms) {
-      SnackbarUtils.showError(context, 'Please agree to the Terms & Conditions');
+      SnackbarUtils.showError(
+        context,
+        'Please agree to the Terms & Conditions',
+      );
       return;
     }
 
     if (_formKey.currentState!.validate()) {
-      await ref.read(authViewModelProvider.notifier).register(
+      await ref
+          .read(authViewModelProvider.notifier)
+          .register(
             fullName: _nameController.text.trim(),
             email: _emailController.text.trim(),
             username: _emailController.text.trim().split('@').first,
-            password: _passwordController.text.trim(),
+            password: _passwordController.text,
             phoneNumber: '$_selectedCountryCode${_phoneController.text.trim()}',
             batchId: _selectedBatch,
           );
@@ -79,16 +77,27 @@ class _SignupPageState extends ConsumerState<SignupPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      // Call load batches when the widget is built
+      ref.read(batchViewModelProvider.notifier).getAllBatches();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final batchState = ref.watch(batchViewModelProvider);
     final authState = ref.watch(authViewModelProvider);
 
+    // Listen to auth state changes
     ref.listen<AuthState>(authViewModelProvider, (previous, next) {
       if (next.status == AuthStatus.registered) {
-        SnackbarUtils.showSuccess(context, 'Registration successful! Please login.');
-        Future.delayed(const Duration(seconds: 1), () {
-          if (mounted) Navigator.of(context).pop();
-        });
+        SnackbarUtils.showSuccess(
+          context,
+          'Registration successful! Please login.',
+        );
+        Navigator.of(context).pop();
       } else if (next.status == AuthStatus.error && next.errorMessage != null) {
         SnackbarUtils.showError(context, next.errorMessage!);
       }
@@ -119,7 +128,7 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Header Section
+                  // Logo and Header
                   Center(
                     child: Column(
                       children: [
@@ -137,17 +146,28 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.person_add_rounded, size: 40, color: Colors.white),
+                          child: Icon(
+                            Icons.person_add_rounded,
+                            size: 40,
+                            color: Colors.white,
+                          ),
                         ),
                         const SizedBox(height: 20),
                         Text(
                           'Join Us Today',
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: context.textPrimary),
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: context.textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Create your account to get started',
-                          style: TextStyle(fontSize: 14, color: context.textSecondary.withAlpha(180)),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: context.textSecondary.withAlpha(180),
+                          ),
                         ),
                       ],
                     ),
@@ -164,7 +184,15 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                       hintText: 'Enter your full name',
                       prefixIcon: Icon(Icons.person_outline_rounded),
                     ),
-                    validator: (value) => (value == null || value.length < 3) ? 'Name must be at least 3 characters' : null,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter your name';
+                      }
+                      if (value.length < 3) {
+                        return 'Name must be at least 3 characters';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 16),
 
@@ -178,7 +206,12 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                       prefixIcon: Icon(Icons.email_outlined),
                     ),
                     validator: (value) {
-                      if (value == null || !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter your email';
+                      }
+                      if (!RegExp(
+                        r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                      ).hasMatch(value)) {
                         return 'Please enter a valid email';
                       }
                       return null;
@@ -186,33 +219,57 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Phone Number Row - FIX APPLIED HERE
+                  // Phone Number with Country Code
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Country Code Dropdown
                       SizedBox(
-                        width: 105, // Increased slightly to give more room
+                        width: 120,
                         child: DropdownButtonFormField<String>(
-                          value: _selectedCountryCode,
-                          isExpanded: true, // Prevents overflow inside the dropdown
+                          initialValue: _selectedCountryCode,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Code',
-                            contentPadding: EdgeInsets.symmetric(horizontal: 8), // Tighter padding
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 16,
+                            ),
                           ),
-                          items: _countryCodes.map((country) {
-                            return DropdownMenuItem(
-                              value: country['code'],
-                              child: Text(
+                          selectedItemBuilder: (BuildContext context) {
+                            return _countryCodes.map((country) {
+                              return Text(
                                 '${country['flag']} ${country['code']}',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: 14),
                                 overflow: TextOverflow.ellipsis,
+                              );
+                            }).toList();
+                          },
+                          items: _countryCodes.map((country) {
+                            return DropdownMenuItem<String>(
+                              value: country['code'],
+                              child: Row(
+                                children: [
+                                  Text(
+                                    country['flag']!,
+                                    style: const TextStyle(fontSize: 18),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    country['code']!,
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                ],
                               ),
                             );
                           }).toList(),
-                          onChanged: (val) => setState(() => _selectedCountryCode = val!),
+                          onChanged: (value) {
+                            _selectedCountryCode = value!;
+                          },
                         ),
                       ),
                       const SizedBox(width: 12),
+                      // Phone Number Field
                       Expanded(
                         child: TextFormField(
                           controller: _phoneController,
@@ -220,24 +277,36 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                           maxLength: 10,
                           decoration: const InputDecoration(
                             labelText: 'Phone Number',
-                            counterText: '',
+                            hintText: '9800000000',
                             prefixIcon: Icon(Icons.phone_outlined),
+                            counterText: '',
                           ),
-                          validator: (value) => (value == null || value.length != 10) ? 'Enter 10 digit number' : null,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter phone number';
+                            }
+                            if (value.length != 10) {
+                              return 'Phone must be 10 digits';
+                            }
+                            if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                              return 'Only numbers allowed';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
-
-                  // Batch Dropdown
+                  // Batch Selection
                   DropdownButtonFormField<String>(
-                    value: _selectedBatch,
-                    isExpanded: true, // Also added here to prevent long batch name overflows
+                    initialValue: _selectedBatch,
                     decoration: InputDecoration(
                       labelText: 'Select Batch',
-                      hintText: batchState.status == BatchStatus.loading ? 'Loading...' : 'Choose your batch',
-                      prefixIcon: const Icon(Icons.school_rounded),
+                      hintText: batchState.status == BatchStatus.loading
+                          ? 'Loading batches...'
+                          : 'Choose your batch',
+                      prefixIcon: Icon(Icons.school_rounded),
                     ),
                     items: batchState.batches.map((batch) {
                       return DropdownMenuItem<String>(
@@ -245,8 +314,15 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                         child: Text(batch.batchName),
                       );
                     }).toList(),
-                    onChanged: (value) => setState(() => _selectedBatch = value),
-                    validator: (value) => value == null ? 'Please select your batch' : null,
+                    onChanged: (value) {
+                      _selectedBatch = value;
+                    },
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please select your batch';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 16),
 
@@ -256,13 +332,30 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Password',
-                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      hintText: 'Create a strong password',
+                      prefixIcon: Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscurePassword = !_obscurePassword;
+                          });
+                        },
                       ),
                     ),
-                    validator: (value) => (value == null || value.length < 6) ? 'Min 6 characters required' : null,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter a password';
+                      }
+                      if (value.length < 6) {
+                        return 'Password must be at least 6 characters';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 16),
 
@@ -272,33 +365,84 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                     obscureText: _obscureConfirmPassword,
                     decoration: InputDecoration(
                       labelText: 'Confirm Password',
-                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      hintText: 'Re-enter your password',
+                      prefixIcon: Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                        onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                        icon: Icon(
+                          _obscureConfirmPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                          });
+                        },
                       ),
                     ),
-                    validator: (value) => (value != _passwordController.text) ? 'Passwords do not match' : null,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please confirm your password';
+                      }
+                      if (value != _passwordController.text) {
+                        return 'Passwords do not match';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 20),
 
                   // Terms & Conditions
                   Row(
                     children: [
-                      Checkbox(
-                        value: _agreedToTerms,
-                        onChanged: (value) => setState(() => _agreedToTerms = value ?? false),
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: Checkbox(
+                          value: _agreedToTerms,
+                          onChanged: (value) {
+                            setState(() {
+                              _agreedToTerms = value ?? false;
+                            });
+                          },
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
                       ),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: Text.rich(
-                          TextSpan(
-                            text: 'I agree to the ',
-                            style: TextStyle(color: context.textSecondary, fontSize: 13),
-                            children: [
-                              TextSpan(text: 'Terms & Conditions', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                              const TextSpan(text: ' and '),
-                              TextSpan(text: 'Privacy Policy', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                            ],
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _agreedToTerms = !_agreedToTerms;
+                            });
+                          },
+                          child: Text.rich(
+                            TextSpan(
+                              text: 'I agree to the ',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: context.textSecondary,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: 'Terms & Conditions',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const TextSpan(text: ' and '),
+                                TextSpan(
+                                  text: 'Privacy Policy',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -306,6 +450,7 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                   ),
                   const SizedBox(height: 32),
 
+                  // Sign Up Button
                   GradientButton(
                     text: 'Create Account',
                     onPressed: _handleSignup,
@@ -313,16 +458,31 @@ class _SignupPageState extends ConsumerState<SignupPage> {
                   ),
                   const SizedBox(height: 32),
 
+                  // Login Link
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Already have an account? ', style: TextStyle(color: context.textSecondary)),
+                      Text(
+                        'Already have an account? ',
+                        style: TextStyle(
+                          color: context.textSecondary,
+                          fontSize: 15,
+                        ),
+                      ),
                       GestureDetector(
                         onTap: _navigateToLogin,
-                        child: Text('Login', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
+                        child: Text(
+                          'Login',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),

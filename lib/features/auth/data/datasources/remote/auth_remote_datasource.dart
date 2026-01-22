@@ -6,8 +6,8 @@ import 'package:lost_n_found/core/services/storage/user_session_service.dart';
 import 'package:lost_n_found/features/auth/data/datasources/auth_datasource.dart';
 import 'package:lost_n_found/features/auth/data/models/auth_api_model.dart';
 
-//create provider
-final authRemoteDataSourceProvider = Provider<IAuthRemoteDataSource>((ref) {
+// Create provider
+final authRemoteDatasourceProvider = Provider<IAuthRemoteDataSource>((ref) {
   return AuthRemoteDatasource(
     apiClient: ref.read(apiClientProvider),
     userSessionService: ref.read(userSessionServiceProvider),
@@ -16,8 +16,6 @@ final authRemoteDataSourceProvider = Provider<IAuthRemoteDataSource>((ref) {
 });
 
 class AuthRemoteDatasource implements IAuthRemoteDataSource {
-  //api client
-
   final ApiClient _apiClient;
   final UserSessionService _userSessionService;
   final TokenService _tokenService;
@@ -42,21 +40,23 @@ class AuthRemoteDatasource implements IAuthRemoteDataSource {
       ApiEndpoints.studentLogin,
       data: {'email': email, 'password': password},
     );
+
     if (response.data['success'] == true) {
       final data = response.data['data'] as Map<String, dynamic>;
       final user = AuthApiModel.fromJson(data);
+
+      // Save to session
       await _userSessionService.saveUserSession(
         userId: user.id!,
         email: user.email,
-        username: user.username,
         fullName: user.fullName,
-        phoneNumber: user.phoneNumber,
-        batchId: user.batchId,
+        username: user.username,
       );
 
-      //save token
-      final token = response.data['token'] as String?;
-      await _tokenService.saveToken(token!);
+      // Save token to TokenService
+      final token = response.data['token'];
+      // Later store token in secure storage
+      await _tokenService.saveToken(token);
       return user;
     }
 
@@ -65,24 +65,17 @@ class AuthRemoteDatasource implements IAuthRemoteDataSource {
 
   @override
   Future<AuthApiModel> register(AuthApiModel user) async {
-    try {
-      final response = await _apiClient.post(
-        ApiEndpoints.students,
-        data: user.toJson(),
-      );
+    final response = await _apiClient.post(
+      ApiEndpoints.students,
+      data: user.toJson(),
+    );
 
-      if (response.data['success'] == true) {
-        final data = response.data['data'] as Map<String, dynamic>;
-        try {
-          final registeredUser = AuthApiModel.fromJson(data);
-          return registeredUser;
-        } catch (e) {
-          return user;
-        }
-      }
-      return user;
-    } catch (e) {
-      rethrow;
+    if (response.data['success'] == true) {
+      final data = response.data['data'] as Map<String, dynamic>;
+      final registeredUser = AuthApiModel.fromJson(data);
+      return registeredUser;
     }
+
+    return user;
   }
 }

@@ -12,7 +12,7 @@ class ItemLocalDatasource implements IItemLocalDataSource {
   final HiveService _hiveService;
 
   ItemLocalDatasource({required HiveService hiveService})
-      : _hiveService = hiveService;
+    : _hiveService = hiveService;
 
   @override
   Future<bool> createItem(ItemHiveModel item) async {

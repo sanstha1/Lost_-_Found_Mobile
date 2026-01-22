@@ -1,32 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../app/routes/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/theme_extensions.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import '../../../item/presentation/pages/my_items_page.dart';
 import '../../../item/presentation/pages/report_item_page.dart';
 
-
-class DashboardPage extends ConsumerWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return _DashboardPageContent(ref: ref);
-  }
+  State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageContent extends ConsumerStatefulWidget {
-  const _DashboardPageContent({required this.ref, super.key});
-
-  final WidgetRef ref;
-
-  @override
-  ConsumerState<_DashboardPageContent> createState() => _DashboardPageContentState();
-}
-
-class _DashboardPageContentState extends ConsumerState<_DashboardPageContent> {
+class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0;
 
   final List<Widget> _screens = const [
@@ -38,9 +25,7 @@ class _DashboardPageContentState extends ConsumerState<_DashboardPageContent> {
   void _onReportPressed() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const ReportItemPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const ReportItemPage()),
     );
   }
 
@@ -58,60 +43,52 @@ class _DashboardPageContentState extends ConsumerState<_DashboardPageContent> {
           onPressed: _onReportPressed,
           backgroundColor: Colors.transparent,
           elevation: 0,
-          child: Icon(
-            Icons.add_rounded,
-            color: Colors.white,
-            size: 32,
-          ),
+          child: Icon(Icons.add_rounded, color: Colors.white, size: 32),
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(13),
-              blurRadius: 20,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _NavItem(
-                  icon: Icons.home_rounded,
-                  label: 'Home',
-                  isSelected: _currentIndex == 0,
-                  onTap: () => setState(() => _currentIndex = 0),
-                ),
-                _NavItem(
-                  icon: Icons.inventory_2_rounded,
-                  label: 'My Items',
-                  isSelected: _currentIndex == 1,
-                  onTap: () => setState(() => _currentIndex = 1),
-                ),
-                const SizedBox(width: 60), // Space for FAB
-                _NavItem(
-                  icon: Icons.notifications_rounded,
-                  label: 'Alerts',
-                  isSelected: false,
-                  badge: 3,
-                  onTap: () {
-                    // Show notifications
-                  },
-                ),
-                _NavItem(
-                  icon: Icons.person_rounded,
-                  label: 'Profile',
-                  isSelected: _currentIndex == 2,
-                  onTap: () => setState(() => _currentIndex = 2),
-                ),
-              ],
+      bottomNavigationBar: Builder(
+        builder: (context) => Container(
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            boxShadow: context.softShadow,
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _NavItem(
+                    icon: Icons.home_rounded,
+                    label: 'Home',
+                    isSelected: _currentIndex == 0,
+                    onTap: () => setState(() => _currentIndex = 0),
+                  ),
+                  _NavItem(
+                    icon: Icons.inventory_2_rounded,
+                    label: 'My Items',
+                    isSelected: _currentIndex == 1,
+                    onTap: () => setState(() => _currentIndex = 1),
+                  ),
+                  const SizedBox(width: 60), // Space for FAB
+                  _NavItem(
+                    icon: Icons.notifications_rounded,
+                    label: 'Alerts',
+                    isSelected: false,
+                    badge: 3,
+                    onTap: () {
+                      // Show notifications
+                    },
+                  ),
+                  _NavItem(
+                    icon: Icons.person_rounded,
+                    label: 'Profile',
+                    isSelected: _currentIndex == 2,
+                    onTap: () => setState(() => _currentIndex = 2),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -137,12 +114,20 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    // Responsive horizontal padding based on screen width
+    final horizontalPadding = screenWidth < 360 ? 10.0 : 16.0;
+    final fontSize = screenWidth < 360 ? 10.0 : 11.0;
+
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: 8,
+        ),
         decoration: BoxDecoration(
           gradient: isSelected ? AppColors.primaryGradient : null,
           borderRadius: BorderRadius.circular(16),
@@ -155,7 +140,7 @@ class _NavItem extends StatelessWidget {
               children: [
                 Icon(
                   icon,
-                  color: isSelected ? Colors.white : AppColors.textTertiary,
+                  color: isSelected ? Colors.white : context.textTertiary,
                   size: 24,
                 ),
                 if (badge != null)
@@ -185,10 +170,11 @@ class _NavItem extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: fontSize,
                 fontWeight: FontWeight.w600,
-                color: isSelected ? Colors.white : AppColors.textTertiary,
+                color: isSelected ? Colors.white : context.textTertiary,
               ),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

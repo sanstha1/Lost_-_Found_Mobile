@@ -1,5 +1,4 @@
-//usecase with params
-
+//Params
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,32 +8,34 @@ import 'package:lost_n_found/features/batch/data/repositories/batch_repository.d
 import 'package:lost_n_found/features/batch/domain/entities/batch_entity.dart';
 import 'package:lost_n_found/features/batch/domain/repositories/batch_repository.dart';
 
-class CreateBatchUsecaseParams extends Equatable {
+class CreateBatchParams extends Equatable {
   final String batchName;
 
-  const CreateBatchUsecaseParams({required this.batchName});
+  const CreateBatchParams({required this.batchName});
+
   @override
-  // TODO: implement props
   List<Object?> get props => [batchName];
-  //step 15 paxi ya auney
 }
 
+//Usecase
+
+// Create Provider
 final createBatchUsecaseProvider = Provider<CreateBatchUsecase>((ref) {
-  return CreateBatchUsecase(batchRepository: ref.read(batchRepositoryProvider));
+  final batchRepository = ref.read(batchRepositoryProvider);
+  return CreateBatchUsecase(batchRepository: batchRepository);
 });
 
-//usecases
-class CreateBatchUsecase
-    implements UsecaseWithParams<bool, CreateBatchUsecaseParams> {
+class CreateBatchUsecase implements UsecaseWithParms<bool, CreateBatchParams> {
   final IBatchRepository _batchRepository;
 
   CreateBatchUsecase({required IBatchRepository batchRepository})
     : _batchRepository = batchRepository;
 
   @override
-  Future<Either<Failure, bool>> call(CreateBatchUsecaseParams params) {
-    //create batch enitity here
+  Future<Either<Failure, bool>> call(CreateBatchParams params) {
+    // object creation
     BatchEntity batchEntity = BatchEntity(batchName: params.batchName);
+
     return _batchRepository.createBatch(batchEntity);
   }
 }

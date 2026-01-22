@@ -30,11 +30,11 @@ final updateCategoryUsecaseProvider = Provider<UpdateCategoryUsecase>((ref) {
 });
 
 class UpdateCategoryUsecase
-    implements UsecaseWithParams<bool, UpdateCategoryParams> {
+    implements UsecaseWithParms<bool, UpdateCategoryParams> {
   final ICategoryRepository _categoryRepository;
 
   UpdateCategoryUsecase({required ICategoryRepository categoryRepository})
-      : _categoryRepository = categoryRepository;
+    : _categoryRepository = categoryRepository;
 
   @override
   Future<Either<Failure, bool>> call(UpdateCategoryParams params) {

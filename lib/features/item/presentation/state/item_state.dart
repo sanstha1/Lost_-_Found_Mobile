@@ -12,7 +12,7 @@ class ItemState extends Equatable {
   final List<ItemEntity> myFoundItems;
   final ItemEntity? selectedItem;
   final String? errorMessage;
-  final String? uploadedPhotoName;
+  final String? uploadedPhotoUrl;
 
   const ItemState({
     this.status = ItemStatus.initial,
@@ -23,7 +23,7 @@ class ItemState extends Equatable {
     this.myFoundItems = const [],
     this.selectedItem,
     this.errorMessage,
-    this.uploadedPhotoName,
+    this.uploadedPhotoUrl,
   });
 
   ItemState copyWith({
@@ -34,8 +34,11 @@ class ItemState extends Equatable {
     List<ItemEntity>? myLostItems,
     List<ItemEntity>? myFoundItems,
     ItemEntity? selectedItem,
+    bool resetSelectedItem = false,
     String? errorMessage,
-    String? uploadedPhotoName,
+    bool resetErrorMessage = false,
+    String? uploadedPhotoUrl,
+    bool resetUploadedPhotoUrl = false,
   }) {
     return ItemState(
       status: status ?? this.status,
@@ -44,9 +47,15 @@ class ItemState extends Equatable {
       foundItems: foundItems ?? this.foundItems,
       myLostItems: myLostItems ?? this.myLostItems,
       myFoundItems: myFoundItems ?? this.myFoundItems,
-      selectedItem: selectedItem ?? this.selectedItem,
-      errorMessage: errorMessage ?? this.errorMessage,
-      uploadedPhotoName: uploadedPhotoName ?? this.uploadedPhotoName,
+      selectedItem: resetSelectedItem
+          ? null
+          : (selectedItem ?? this.selectedItem),
+      errorMessage: resetErrorMessage
+          ? null
+          : (errorMessage ?? this.errorMessage),
+      uploadedPhotoUrl: resetUploadedPhotoUrl
+          ? null
+          : (uploadedPhotoUrl ?? this.uploadedPhotoUrl),
     );
   }
 
@@ -60,6 +69,6 @@ class ItemState extends Equatable {
     myFoundItems,
     selectedItem,
     errorMessage,
-    uploadedPhotoName,
+    uploadedPhotoUrl,
   ];
 }

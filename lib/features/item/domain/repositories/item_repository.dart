@@ -16,6 +16,6 @@ abstract interface class IItemRepository {
   Future<Either<Failure, bool>> createItem(ItemEntity item);
   Future<Either<Failure, bool>> updateItem(ItemEntity item);
   Future<Either<Failure, bool>> deleteItem(String itemId);
-  Future<Either<Failure, String>> uploadImage(File image);
+  Future<Either<Failure, String>> uploadPhoto(File photo);
   Future<Either<Failure, String>> uploadVideo(File video);
 }

@@ -1,98 +1,107 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// SharedPreferences provider
+// SharedPreferences instance provider
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError("SharedPreferences not initialized in main");
+  throw UnimplementedError('SharedPreferences must be overridden in main.dart');
 });
 
+// UserSessionService provider
 final userSessionServiceProvider = Provider<UserSessionService>((ref) {
-  return UserSessionService(prefs: ref.read(sharedPreferencesProvider));
+  final prefs = ref.read(sharedPreferencesProvider);
+  return UserSessionService(prefs: prefs);
 });
 
 class UserSessionService {
   final SharedPreferences _prefs;
 
-  UserSessionService({required SharedPreferences prefs}) : _prefs = prefs;
-
-  //keys for storing data
+  // Keys for storing user data
   static const String _keyIsLoggedIn = 'is_logged_in';
   static const String _keyUserId = 'user_id';
   static const String _keyUserEmail = 'user_email';
-  static const String _keyUsername = 'username';
   static const String _keyUserFullName = 'user_full_name';
+  static const String _keyUserUsername = 'user_username';
   static const String _keyUserPhoneNumber = 'user_phone_number';
   static const String _keyUserBatchId = 'user_batch_id';
-  static const String _keyUserProfileImage = 'user_profile_image';
+  static const String _keyUserProfilePicture = 'user_profile_picture';
 
-  //store user session data
+  UserSessionService({required SharedPreferences prefs}) : _prefs = prefs;
+
+  // Save user session after login
   Future<void> saveUserSession({
     required String userId,
     required String email,
-    required String username,
     required String fullName,
-    required String? phoneNumber,
-    required String? batchId,
-    String? profileImage,
+    required String username,
+    String? phoneNumber,
+    String? batchId,
+    String? profilePicture,
   }) async {
     await _prefs.setBool(_keyIsLoggedIn, true);
     await _prefs.setString(_keyUserId, userId);
     await _prefs.setString(_keyUserEmail, email);
-    // await _prefs.setString(_keyUsername, username);
     await _prefs.setString(_keyUserFullName, fullName);
+    await _prefs.setString(_keyUserUsername, username);
     if (phoneNumber != null) {
       await _prefs.setString(_keyUserPhoneNumber, phoneNumber);
     }
     if (batchId != null) {
       await _prefs.setString(_keyUserBatchId, batchId);
     }
-    if (profileImage != null) {
-      await _prefs.setString(_keyUserProfileImage, profileImage);
+    if (profilePicture != null) {
+      await _prefs.setString(_keyUserProfilePicture, profilePicture);
     }
   }
 
-  //clear user session
-
-  Future<void> clearUserSession() async {
-    await _prefs.remove(_keyUserBatchId);
-    await _prefs.remove(_keyUserPhoneNumber);
-    await _prefs.remove(_keyUserFullName);
-    await _prefs.remove(_keyUserEmail);
-    await _prefs.remove(_keyUsername);
-    await _prefs.remove(_keyUserId);
-    await _prefs.remove(_keyIsLoggedIn);
-    await _prefs.remove(_keyUserProfileImage);
-  }
-
-  //check if logged in
+  // Check if user is logged in
   bool isLoggedIn() {
     return _prefs.getBool(_keyIsLoggedIn) ?? false;
   }
 
-  String? getUserId() {
+  // Get current user ID
+  String? getCurrentUserId() {
     return _prefs.getString(_keyUserId);
   }
 
-  String? getUserEmail() {
+  // Get current user email
+  String? getCurrentUserEmail() {
     return _prefs.getString(_keyUserEmail);
   }
-   String? getUsername() {
-    return _prefs.getString(_keyUsername);
-  }
 
-  String? getUserFullName() {
+  // Get current user full name
+  String? getCurrentUserFullName() {
     return _prefs.getString(_keyUserFullName);
   }
 
-  String? getUserPhoneNumber() {
+  // Get current user username
+  String? getCurrentUserUsername() {
+    return _prefs.getString(_keyUserUsername);
+  }
+
+  // Get current user phone number
+  String? getCurrentUserPhoneNumber() {
     return _prefs.getString(_keyUserPhoneNumber);
   }
 
-  String? getUserBatchId() {
+  // Get current user batch ID
+  String? getCurrentUserBatchId() {
     return _prefs.getString(_keyUserBatchId);
   }
 
-  String? getUserProfileImage() {
-    return _prefs.getString(_keyUserProfileImage);
+  // Get current user profile picture
+  String? getCurrentUserProfilePicture() {
+    return _prefs.getString(_keyUserProfilePicture);
+  }
+
+  // Clear user session (logout)
+  Future<void> clearSession() async {
+    await _prefs.remove(_keyIsLoggedIn);
+    await _prefs.remove(_keyUserId);
+    await _prefs.remove(_keyUserEmail);
+    await _prefs.remove(_keyUserFullName);
+    await _prefs.remove(_keyUserUsername);
+    await _prefs.remove(_keyUserPhoneNumber);
+    await _prefs.remove(_keyUserBatchId);
+    await _prefs.remove(_keyUserProfilePicture);
   }
 }

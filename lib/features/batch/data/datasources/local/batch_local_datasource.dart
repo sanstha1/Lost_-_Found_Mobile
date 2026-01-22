@@ -3,26 +3,23 @@ import 'package:lost_n_found/core/services/hive/hive_service.dart';
 import 'package:lost_n_found/features/batch/data/datasources/batch_datasource.dart';
 import 'package:lost_n_found/features/batch/data/models/batch_hive_model.dart';
 
-// step 13 paxi ya auney
-final batchLocalDataSourceProvider = Provider<BatchLocalDatasource>((ref) {
+// create provider
+final batchLocalDatasourceProvider = Provider<BatchLocalDatasource>((ref) {
   final hiveService = ref.read(hiveServiceProvider);
-
-  return BatchLocalDatasource(
-    hiveService: hiveService,
-  );
+  return BatchLocalDatasource(hiveService: hiveService);
 });
 
 class BatchLocalDatasource implements IBatchLocalDataSource {
-  //dependency injection
+  // Dependency Injection
   final HiveService _hiveService;
 
-  BatchLocalDatasource({
-    required HiveService hiveService,
-  }) : _hiveService = hiveService;
+  BatchLocalDatasource({required HiveService hiveService})
+    : _hiveService = hiveService;
+
   @override
-  Future<bool> createBatch(BatchHiveModel entity) async {
+  Future<bool> createBatch(BatchHiveModel batch) async {
     try {
-      await _hiveService.createBatch(entity);
+      await _hiveService.createBatch(batch);
       return true;
     } catch (e) {
       return false;
@@ -30,9 +27,13 @@ class BatchLocalDatasource implements IBatchLocalDataSource {
   }
 
   @override
-  Future<bool> deleteBatch(String batchId) {
-    // TODO: implement deleteBatch
-    throw UnimplementedError();
+  Future<bool> deleteBatch(String batchId) async {
+    try {
+      await _hiveService.deleteBatch(batchId);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   @override
@@ -45,14 +46,21 @@ class BatchLocalDatasource implements IBatchLocalDataSource {
   }
 
   @override
-  Future<BatchHiveModel> getBatchById(String batchId) {
-    // TODO: implement getBatchById
-    throw UnimplementedError();
+  Future<BatchHiveModel?> getBatchById(String batchId) async {
+    try {
+      return _hiveService.getBatchById(batchId);
+    } catch (e) {
+      return null;
+    }
   }
 
   @override
-  Future<bool> updateBatch(BatchHiveModel entity) {
-    // TODO: implement updateBatch
-    throw UnimplementedError();
+  Future<bool> updateBatch(BatchHiveModel batch) async {
+    try {
+      _hiveService.updateBatch(batch);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 }

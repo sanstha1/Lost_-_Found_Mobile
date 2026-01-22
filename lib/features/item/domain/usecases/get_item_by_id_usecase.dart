@@ -22,7 +22,7 @@ final getItemByIdUsecaseProvider = Provider<GetItemByIdUsecase>((ref) {
 });
 
 class GetItemByIdUsecase
-    implements UsecaseWithParams<ItemEntity, GetItemByIdParams> {
+    implements UsecaseWithParms<ItemEntity, GetItemByIdParams> {
   final IItemRepository _itemRepository;
 
   GetItemByIdUsecase({required IItemRepository itemRepository})

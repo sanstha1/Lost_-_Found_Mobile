@@ -14,26 +14,26 @@ import 'package:lost_n_found/features/item/domain/repositories/item_repository.d
 
 final itemRepositoryProvider = Provider<IItemRepository>((ref) {
   final localDatasource = ref.read(itemLocalDatasourceProvider);
-  final itemRemoteDatasource = ref.read(itemRemoteDatasourceProvider);
+  final remoteDatasource = ref.read(itemRemoteDatasourceProvider);
   final networkInfo = ref.read(networkInfoProvider);
   return ItemRepository(
     localDatasource: localDatasource,
-    itemRemoteDatasource: itemRemoteDatasource,
+    remoteDatasource: remoteDatasource,
     networkInfo: networkInfo,
   );
 });
 
 class ItemRepository implements IItemRepository {
   final IItemLocalDataSource _localDataSource;
-  final IItemRemoteDataSource _itemRemoteDataSource;
+  final IItemRemoteDataSource _remoteDataSource;
   final NetworkInfo _networkInfo;
 
   ItemRepository({
     required IItemLocalDataSource localDatasource,
-    required IItemRemoteDataSource itemRemoteDatasource,
+    required IItemRemoteDataSource remoteDatasource,
     required NetworkInfo networkInfo,
   }) : _localDataSource = localDatasource,
-       _itemRemoteDataSource = itemRemoteDatasource,
+       _remoteDataSource = remoteDatasource,
        _networkInfo = networkInfo;
 
   @override
@@ -41,13 +41,13 @@ class ItemRepository implements IItemRepository {
     if (await _networkInfo.isConnected) {
       try {
         final itemApiModel = ItemApiModel.fromEntity(item);
-        await _itemRemoteDataSource.createItem(itemApiModel);
+        await _remoteDataSource.createItem(itemApiModel);
         return const Right(true);
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
       }
     } else {
-      return const Left(ApiFailure(message: 'No internet connection'));
+      return const Left(NetworkFailure(message: 'No internet connection'));
     }
   }
 
@@ -55,7 +55,7 @@ class ItemRepository implements IItemRepository {
   Future<Either<Failure, bool>> deleteItem(String itemId) async {
     if (await _networkInfo.isConnected) {
       try {
-        await _itemRemoteDataSource.deleteItem(itemId);
+        await _remoteDataSource.deleteItem(itemId);
         return const Right(true);
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
@@ -79,7 +79,7 @@ class ItemRepository implements IItemRepository {
   Future<Either<Failure, List<ItemEntity>>> getAllItems() async {
     if (await _networkInfo.isConnected) {
       try {
-        final models = await _itemRemoteDataSource.getAllItems();
+        final models = await _remoteDataSource.getAllItems();
         final entities = ItemApiModel.toEntityList(models);
         return Right(entities);
       } catch (e) {
@@ -100,7 +100,7 @@ class ItemRepository implements IItemRepository {
   Future<Either<Failure, ItemEntity>> getItemById(String itemId) async {
     if (await _networkInfo.isConnected) {
       try {
-        final model = await _itemRemoteDataSource.getItemById(itemId);
+        final model = await _remoteDataSource.getItemById(itemId);
         return Right(model.toEntity());
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
@@ -124,7 +124,7 @@ class ItemRepository implements IItemRepository {
   ) async {
     if (await _networkInfo.isConnected) {
       try {
-        final models = await _itemRemoteDataSource.getItemsByUser(userId);
+        final models = await _remoteDataSource.getItemsByUser(userId);
         final entities = ItemApiModel.toEntityList(models);
         return Right(entities);
       } catch (e) {
@@ -145,7 +145,7 @@ class ItemRepository implements IItemRepository {
   Future<Either<Failure, List<ItemEntity>>> getLostItems() async {
     if (await _networkInfo.isConnected) {
       try {
-        final models = await _itemRemoteDataSource.getLostItems();
+        final models = await _remoteDataSource.getLostItems();
         final entities = ItemApiModel.toEntityList(models);
         return Right(entities);
       } catch (e) {
@@ -166,7 +166,7 @@ class ItemRepository implements IItemRepository {
   Future<Either<Failure, List<ItemEntity>>> getFoundItems() async {
     if (await _networkInfo.isConnected) {
       try {
-        final models = await _itemRemoteDataSource.getFoundItems();
+        final models = await _remoteDataSource.getFoundItems();
         final entities = ItemApiModel.toEntityList(models);
         return Right(entities);
       } catch (e) {
@@ -189,7 +189,7 @@ class ItemRepository implements IItemRepository {
   ) async {
     if (await _networkInfo.isConnected) {
       try {
-        final models = await _itemRemoteDataSource.getItemsByCategory(categoryId);
+        final models = await _remoteDataSource.getItemsByCategory(categoryId);
         final entities = ItemApiModel.toEntityList(models);
         return Right(entities);
       } catch (e) {
@@ -211,7 +211,7 @@ class ItemRepository implements IItemRepository {
     if (await _networkInfo.isConnected) {
       try {
         final itemApiModel = ItemApiModel.fromEntity(item);
-        await _itemRemoteDataSource.updateItem(itemApiModel);
+        await _remoteDataSource.updateItem(itemApiModel);
         return const Right(true);
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
@@ -233,17 +233,16 @@ class ItemRepository implements IItemRepository {
   }
 
   @override
-  Future<Either<Failure, String>> uploadImage(File image) async {
-    //remote ma matrai insert huna paryo 
+  Future<Either<Failure, String>> uploadPhoto(File photo) async {
     if (await _networkInfo.isConnected) {
       try {
-        final fileName = await _itemRemoteDataSource.uploadImage(image);
-        return Right(fileName);
+        final url = await _remoteDataSource.uploadPhoto(photo);
+        return Right(url);
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
       }
     } else {
-      return const Left(ApiFailure(message: 'No internet connection'));
+      return const Left(NetworkFailure(message: 'No internet connection'));
     }
   }
 
@@ -251,13 +250,13 @@ class ItemRepository implements IItemRepository {
   Future<Either<Failure, String>> uploadVideo(File video) async {
     if (await _networkInfo.isConnected) {
       try {
-        final url = await _itemRemoteDataSource.uploadVideo(video);
+        final url = await _remoteDataSource.uploadVideo(video);
         return Right(url);
       } catch (e) {
         return Left(ApiFailure(message: e.toString()));
       }
     } else {
-      return const Left(ApiFailure(message: 'No internet connection'));
+      return const Left(NetworkFailure(message: 'No internet connection'));
     }
   }
 }

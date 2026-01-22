@@ -5,35 +5,31 @@ import 'package:lost_n_found/features/batch/data/datasources/batch_datasource.da
 import 'package:lost_n_found/features/batch/data/models/batch_api_model.dart';
 import 'package:lost_n_found/features/batch/data/models/batch_hive_model.dart';
 
-//provider
+// provider
 
 final batchRemoteProvider = Provider<IBatchRemoteDataSource>((ref) {
   return BatchRemoteDatasource(apiClient: ref.read(apiClientProvider));
 });
 
-//api ma depend hunxa yo
 class BatchRemoteDatasource implements IBatchRemoteDataSource {
   final ApiClient _apiClient;
+
   BatchRemoteDatasource({required ApiClient apiClient})
     : _apiClient = apiClient;
 
   @override
-  Future<bool> createBatch(BatchHiveModel model) async {
-    //profesionally you should not implement try catch since it can be done in repository itself
+  Future<bool> createBatch(BatchHiveModel batch) async {
     final response = await _apiClient.post(ApiEndpoints.batches);
-    return response.data['success'] == true; 
+    return response.data['success'] == true;
   }
 
   @override
   Future<List<BatchApiModel>> getAllBatches() async {
-    try {
-      final response = await _apiClient.get(ApiEndpoints.batches);
-      final data = response.data['data'] as List;
-      return data.map((json) => BatchApiModel.fromJson(json)).toList();
-    } catch (e) {
-      // Re-throw to let repository handle fallback
-      throw Exception('API call failed: $e');
-    }
+    final response = await _apiClient.get(ApiEndpoints.batches);
+    final data = response.data['data'] as List;
+    // json -> api model -> entity : from Json
+    // entity -> apiu model -> json  : toJson
+    return data.map((json) => BatchApiModel.fromJson(json)).toList();
   }
 
   @override
@@ -43,7 +39,7 @@ class BatchRemoteDatasource implements IBatchRemoteDataSource {
   }
 
   @override
-  Future<bool> updateBatch(BatchApiModel model) {
+  Future<bool> updateBatch(BatchApiModel batch) {
     // TODO: implement updateBatch
     throw UnimplementedError();
   }

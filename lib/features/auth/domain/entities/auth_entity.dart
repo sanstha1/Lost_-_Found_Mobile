@@ -5,11 +5,11 @@ class AuthEntity extends Equatable {
   final String? authId;
   final String fullName;
   final String email;
-  final String ?phoneNumber;
-  final String username; 
-  final String ?batchId;
+  final String? phoneNumber;
+  final String username;
   final String? password;
-  final BatchEntity ? batch; 
+  final String? batchId; // For sending to API
+  final BatchEntity? batch; // For displaying populated data
   final String? profilePicture;
 
   const AuthEntity({
@@ -18,8 +18,8 @@ class AuthEntity extends Equatable {
     required this.email,
     this.phoneNumber,
     required this.username,
-    this.batchId,
     this.password,
+    this.batchId,
     this.batch,
     this.profilePicture,
   });
@@ -30,13 +30,10 @@ class AuthEntity extends Equatable {
     fullName,
     email,
     phoneNumber,
-    batchId,
-    username, 
+    username,
     password,
     batchId,
     batch,
     profilePicture,
   ];
-
-
 }

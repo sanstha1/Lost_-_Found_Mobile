@@ -30,16 +30,18 @@ class ApiClient {
     // Add interceptors
     _dio.interceptors.add(_AuthInterceptor());
 
-    // Auto retry on network failures (reduced for faster fallback)
+    // Auto retry on network failures
     _dio.interceptors.add(
       RetryInterceptor(
         dio: _dio,
-        retries: 1, // Reduced from 3 to 1 for faster fallback
+        retries: 3,
         retryDelays: const [
-          Duration(seconds: 1), // Single quick retry
+          Duration(seconds: 1),
+          Duration(seconds: 2),
+          Duration(seconds: 3),
         ],
         retryEvaluator: (error, attempt) {
-          // Only retry on connection errors, not on server errors
+          // Retry on connection errors and timeouts, not on 4xx/5xx
           return error.type == DioExceptionType.connectionTimeout ||
               error.type == DioExceptionType.sendTimeout ||
               error.type == DioExceptionType.receiveTimeout ||

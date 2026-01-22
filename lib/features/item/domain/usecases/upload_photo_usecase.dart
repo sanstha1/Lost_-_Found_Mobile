@@ -12,14 +12,14 @@ final uploadPhotoUsecaseProvider = Provider<UploadPhotoUsecase>((ref) {
   return UploadPhotoUsecase(itemRepository: itemRepository);
 });
 
-class UploadPhotoUsecase implements UsecaseWithParams<String, File> {
+class UploadPhotoUsecase implements UsecaseWithParms<String, File> {
   final IItemRepository _itemRepository;
 
   UploadPhotoUsecase({required IItemRepository itemRepository})
-      : _itemRepository = itemRepository;
+    : _itemRepository = itemRepository;
 
   @override
-  Future<Either<Failure, String>> call(File image) {
-    return _itemRepository.uploadImage(image);
+  Future<Either<Failure, String>> call(File photo) {
+    return _itemRepository.uploadPhoto(photo);
   }
 }

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lost_n_found/features/auth/presentation/view_model/auth_view_model.dart';
 import '../../../../app/routes/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../dashboard/presentation/pages/dashboard_page.dart';
+import '../state/auth_state.dart';
 import 'signup_page.dart';
-import '../../../../features/auth/presentation/view_model/auth_view_model.dart';
-import '../../../../features/auth/presentation/state/auth_state.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -29,14 +29,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
-  // Helper Methods
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      ref
+      await ref
           .read(authViewModelProvider.notifier)
           .login(
             email: _emailController.text.trim(),
-            password: _passwordController.text.trim(),
+            password: _passwordController.text,
           );
     }
   }
@@ -46,43 +45,35 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _handleForgotPassword() {
+    // TODO: Implement forgot password
     SnackbarUtils.showInfo(context, 'Forgot password feature coming soon');
   }
 
   void _handleGoogleSignIn() {
+    // TODO: Implement Google Sign In
     SnackbarUtils.showInfo(context, 'Google Sign In coming soon');
   }
 
   void _handleAppleSignIn() {
+    // TODO: Implement Apple Sign In
     SnackbarUtils.showInfo(context, 'Apple Sign In coming soon');
   }
 
   @override
   Widget build(BuildContext context) {
-    // Watch the state for the loading indicator
     final authState = ref.watch(authViewModelProvider);
-    final isLoading = authState.status == AuthStatus.loading;
-
-    // Theme helpers
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final textColor =
         Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.textDark;
     final secondaryTextColor =
         Theme.of(context).textTheme.bodySmall?.color ?? AppColors.textMuted;
 
-    // Listen to auth state changes for navigation/snackbars
+    // Listen to auth state changes
     ref.listen<AuthState>(authViewModelProvider, (previous, next) {
       if (next.status == AuthStatus.authenticated) {
-        SnackbarUtils.showSuccess(context, 'Login successful!');
-        Future.delayed(const Duration(seconds: 1), () {
-          if (mounted) {
-            AppRoutes.pushReplacement(context, const DashboardPage());
-          } else {
-            AppRoutes.pushReplacement(context, const LoginPage());
-          }
-        });
-      } else if (next.status == AuthStatus.error) {
-        SnackbarUtils.showError(context, next.errorMessage ?? 'Login failed');
+        AppRoutes.pushReplacement(context, const DashboardPage());
+      } else if (next.status == AuthStatus.error && next.errorMessage != null) {
+        SnackbarUtils.showError(context, next.errorMessage!);
       }
     });
 
@@ -96,6 +87,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 40),
+
                 // Softwarica Logo
                 Center(
                   child: SvgPicture.asset(
@@ -111,6 +103,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 32),
+
                 // Title
                 Text(
                   'Welcome Back!',
@@ -126,6 +119,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   style: TextStyle(fontSize: 16, color: secondaryTextColor),
                 ),
                 const SizedBox(height: 40),
+
                 // Email Field
                 TextFormField(
                   controller: _emailController,
@@ -137,14 +131,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty)
+                    if (value == null || value.isEmpty) {
                       return 'Please enter your email';
-                    if (!value.contains('@'))
+                    }
+                    if (!value.contains('@')) {
                       return 'Please enter a valid email';
+                    }
                     return null;
                   },
                 ),
                 const SizedBox(height: 16),
+
                 // Password Field
                 TextFormField(
                   controller: _passwordController,
@@ -153,32 +150,38 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   decoration: InputDecoration(
                     labelText: 'Password',
                     hintText: 'Enter your password',
-                    prefixIcon: const Icon(Icons.lock_outline),
+                    prefixIcon: Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                       ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
                     ),
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty)
+                    if (value == null || value.isEmpty) {
                       return 'Please enter your password';
-                    if (value.length < 6)
+                    }
+                    if (value.length < 6) {
                       return 'Password must be at least 6 characters';
+                    }
                     return null;
                   },
                 ),
                 const SizedBox(height: 8),
+
                 // Forgot Password
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _handleForgotPassword,
-                    child: const Text(
+                    child: Text(
                       'Forgot Password?',
                       style: TextStyle(
                         color: AppColors.authPrimary,
@@ -188,19 +191,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
+
                 // Login Button
                 SizedBox(
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: isLoading ? null : _handleLogin,
+                    onPressed: authState.status == AuthStatus.loading
+                        ? null
+                        : _handleLogin,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.authPrimary,
                       foregroundColor: Colors.white,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: isLoading
+                    child: authState.status == AuthStatus.loading
                         ? const SizedBox(
                             width: 24,
                             height: 24,
@@ -211,7 +218,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               ),
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'Login',
                             style: TextStyle(
                               fontSize: 18,
@@ -221,10 +228,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
+
                 // Divider
                 Row(
                   children: [
-                    const Expanded(child: Divider()),
+                    Expanded(child: Divider()),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -235,10 +243,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
                     ),
-                    const Expanded(child: Divider()),
+                    Expanded(child: Divider()),
                   ],
                 ),
                 const SizedBox(height: 24),
+
                 // Social Login Buttons
                 Row(
                   children: [
@@ -249,8 +258,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           'assets/icons/google_logo.svg',
                           width: 20,
                           height: 20,
+                          colorFilter: isDarkMode
+                              ? const ColorFilter.mode(
+                                  AppColors.darkTextPrimary,
+                                  BlendMode.srcIn,
+                                )
+                              : null,
                         ),
-                        label: const Text('Google'),
+                        label: Text('Google'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -261,13 +282,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           'assets/icons/apple_logo.svg',
                           width: 20,
                           height: 20,
+                          colorFilter: isDarkMode
+                              ? const ColorFilter.mode(
+                                  AppColors.darkTextPrimary,
+                                  BlendMode.srcIn,
+                                )
+                              : null,
                         ),
-                        label: const Text('Apple'),
+                        label: Text('Apple'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 24),
+
                 // Sign Up Link
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -278,7 +312,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     TextButton(
                       onPressed: _navigateToSignup,
-                      child: const Text(
+                      child: Text(
                         'Sign Up',
                         style: TextStyle(
                           color: AppColors.primary,

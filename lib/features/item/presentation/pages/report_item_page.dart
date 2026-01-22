@@ -88,8 +88,8 @@ class _ReportItemPageState extends ConsumerState<ReportItemPage> {
   Future<void> _handleSubmit() async {
     if (_formKey.currentState!.validate()) {
       final userSessionService = ref.read(userSessionServiceProvider);
-      final userId = userSessionService.getUserId();
-      final uploadedPhotoUrl = ref.read(itemViewModelProvider).uploadedPhotoName;
+      final userId = userSessionService.getCurrentUserId();
+      final uploadedPhotoUrl = ref.read(itemViewModelProvider).uploadedPhotoUrl;
 
       await ref
           .read(itemViewModelProvider.notifier)

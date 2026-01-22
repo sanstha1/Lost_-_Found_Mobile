@@ -140,7 +140,10 @@ class ItemViewModel extends Notifier<ItemState> {
         errorMessage: failure.message,
       ),
       (success) {
-        state = state.copyWith(status: ItemStatus.created);
+        state = state.copyWith(
+          status: ItemStatus.created,
+          resetUploadedPhotoUrl: true,
+        );
         getAllItems();
       },
     );
@@ -206,33 +209,27 @@ class ItemViewModel extends Notifier<ItemState> {
     );
   }
 
-  Future<void> uploadPhoto(File photo) async {
+  Future<String?> uploadPhoto(File photo) async {
     state = state.copyWith(status: ItemStatus.loading);
 
     final result = await _uploadPhotoUsecase(photo);
 
-    result.fold(
+    return result.fold(
       (failure) {
         state = state.copyWith(
           status: ItemStatus.error,
           errorMessage: failure.message,
         );
+        return null;
       },
-      (imageName) {
+      (url) {
         state = state.copyWith(
           status: ItemStatus.loaded,
-          uploadedPhotoName: imageName,
+          uploadedPhotoUrl: url,
         );
+        return url;
       },
     );
-  }
-
-  void clearError() {
-    state = state.copyWith(errorMessage: null);
-  }
-
-  void clearSelectedItem() {
-    state = state.copyWith(selectedItem: null);
   }
 
   Future<String?> uploadVideo(File video) async {
@@ -251,10 +248,26 @@ class ItemViewModel extends Notifier<ItemState> {
       (url) {
         state = state.copyWith(
           status: ItemStatus.loaded,
-          uploadedPhotoName: url,
+          uploadedPhotoUrl: url,
         );
         return url;
       },
+    );
+  }
+
+  void clearError() {
+    state = state.copyWith(resetErrorMessage: true);
+  }
+
+  void clearSelectedItem() {
+    state = state.copyWith(resetSelectedItem: true);
+  }
+
+  void clearReportState() {
+    state = state.copyWith(
+      status: ItemStatus.initial,
+      resetUploadedPhotoUrl: true,
+      resetErrorMessage: true,
     );
   }
 }

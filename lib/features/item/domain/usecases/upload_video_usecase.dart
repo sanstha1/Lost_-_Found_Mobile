@@ -12,11 +12,11 @@ final uploadVideoUsecaseProvider = Provider<UploadVideoUsecase>((ref) {
   return UploadVideoUsecase(itemRepository: itemRepository);
 });
 
-class UploadVideoUsecase implements UsecaseWithParams<String, File> {
+class UploadVideoUsecase implements UsecaseWithParms<String, File> {
   final IItemRepository _itemRepository;
 
   UploadVideoUsecase({required IItemRepository itemRepository})
-      : _itemRepository = itemRepository;
+    : _itemRepository = itemRepository;
 
   @override
   Future<Either<Failure, String>> call(File video) {

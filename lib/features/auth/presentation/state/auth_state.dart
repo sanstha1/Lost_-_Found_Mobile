@@ -1,32 +1,38 @@
 import 'package:equatable/equatable.dart';
 import 'package:lost_n_found/features/auth/domain/entities/auth_entity.dart';
 
-enum AuthStatus { initial, loading, authenticated, unauthenticated, registered, error }
+enum AuthStatus {
+  initial,
+  loading,
+  authenticated,
+  unauthenticated,
+  registered,
+  error,
+}
 
 class AuthState extends Equatable {
   final AuthStatus status;
-  final AuthEntity? authEntity;
-  final String? errorMessage; 
+  final AuthEntity? user;
+  final String? errorMessage;
 
   const AuthState({
-    this.status = AuthStatus.initial, 
-    this.authEntity, 
-    this.errorMessage
+    this.status = AuthStatus.initial,
+    this.user,
+    this.errorMessage,
   });
 
-  //copywith 
   AuthState copyWith({
-    AuthStatus? status, 
-    AuthEntity? authEntity, 
-    String? errorMessage
-  }){
+    AuthStatus? status,
+    AuthEntity? user,
+    String? errorMessage,
+  }) {
     return AuthState(
-      status: status ?? this.status, 
-      authEntity: authEntity ?? this.authEntity, 
-      errorMessage: errorMessage ?? this.errorMessage
+      status: status ?? this.status,
+      user: user ?? this.user,
+      errorMessage: errorMessage ?? this.errorMessage,
     );
   }
 
   @override
-  List<Object?> get props => [status, authEntity, errorMessage];
+  List<Object?> get props => [status, user, errorMessage];
 }

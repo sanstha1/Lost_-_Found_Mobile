@@ -21,11 +21,11 @@ final deleteCategoryUsecaseProvider = Provider<DeleteCategoryUsecase>((ref) {
 });
 
 class DeleteCategoryUsecase
-    implements UsecaseWithParams<bool, DeleteCategoryParams> {
+    implements UsecaseWithParms<bool, DeleteCategoryParams> {
   final ICategoryRepository _categoryRepository;
 
   DeleteCategoryUsecase({required ICategoryRepository categoryRepository})
-      : _categoryRepository = categoryRepository;
+    : _categoryRepository = categoryRepository;
 
   @override
   Future<Either<Failure, bool>> call(DeleteCategoryParams params) {

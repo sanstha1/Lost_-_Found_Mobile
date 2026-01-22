@@ -1,33 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lost_n_found/features/auth/presentation/view_model/auth_view_model.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/theme_extensions.dart';
+import '../../../../app/theme/theme_provider.dart';
 import '../../../../app/routes/app_routes.dart';
-import '../../../auth/presentation/pages/login_page.dart';
-import '../../../auth/presentation/pages/signup_page.dart';
-import '../../../auth/presentation/view_model/auth_view_model.dart';
-import '../../../auth/presentation/state/auth_state.dart';
 import '../../../../core/services/storage/user_session_service.dart';
+import '../../../auth/presentation/pages/login_page.dart';
+import '../../../item/presentation/view_model/item_viewmodel.dart';
 
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Listen to auth state changes for logout
-    ref.listen<AuthState>(authViewModelProvider, (previous, next) {
-      if (next.status == AuthStatus.unauthenticated) {
-        // User logged out, navigate to signup/login screen
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => LoginPage()),
-          (route) => false,
-        );
-      }
-    });
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() => _loadMyItems());
+  }
+
+  void _loadMyItems() {
+    final userSessionService = ref.read(userSessionServiceProvider);
+    final userId = userSessionService.getCurrentUserId();
+    if (userId != null) {
+      ref.read(itemViewModelProvider.notifier).getMyItems(userId);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userSessionService = ref.watch(userSessionServiceProvider);
+    final userName = userSessionService.getCurrentUserFullName() ?? 'User';
+    final userEmail = userSessionService.getCurrentUserEmail() ?? '';
+    final itemState = ref.watch(itemViewModelProvider);
 
     return Scaffold(
-      // backgroundColor: context.backgroundColor // Using theme default,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -59,10 +70,7 @@ class ProfileScreen extends ConsumerWidget {
                     Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white,
-                          width: 4,
-                        ),
+                        border: Border.all(color: Colors.white, width: 4),
                         boxShadow: const [
                           BoxShadow(
                             color: AppColors.black20,
@@ -71,20 +79,23 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      child: const CircleAvatar(
+                      child: CircleAvatar(
                         radius: 60,
                         backgroundColor: Colors.white,
-                        child: Icon(
-                          Icons.person_rounded,
-                          size: 60,
-                          color: AppColors.primary,
+                        child: Text(
+                          userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+                          style: TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
 
                     Text(
-                      'John Doe',
+                      userName,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -93,11 +104,8 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'john.doe@softwarica.edu.np',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white70,
-                      ),
+                      userEmail,
+                      style: TextStyle(fontSize: 14, color: Colors.white70),
                     ),
                     const SizedBox(height: 24),
 
@@ -107,19 +115,29 @@ class ProfileScreen extends ConsumerWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          _StatItem(title: 'Lost', value: '12'),
+                          _StatItem(
+                            title: 'Lost',
+                            value: '${itemState.myLostItems.length}',
+                          ),
                           Container(
                             width: 1,
                             height: 40,
                             color: AppColors.white30,
                           ),
-                          _StatItem(title: 'Found', value: '8'),
+                          _StatItem(
+                            title: 'Found',
+                            value: '${itemState.myFoundItems.length}',
+                          ),
                           Container(
                             width: 1,
                             height: 40,
                             color: AppColors.white30,
                           ),
-                          _StatItem(title: 'Returned', value: '5'),
+                          _StatItem(
+                            title: 'Total',
+                            value:
+                                '${itemState.myLostItems.length + itemState.myFoundItems.length}',
+                          ),
                         ],
                       ),
                     ),
@@ -177,6 +195,8 @@ class ProfileScreen extends ConsumerWidget {
                       onTap: () {},
                     ),
                     const SizedBox(height: 12),
+                    _ThemeToggleItem(ref: ref),
+                    const SizedBox(height: 12),
                     _MenuItem(
                       icon: Icons.help_outline_rounded,
                       title: 'Help & Support',
@@ -195,7 +215,7 @@ class ProfileScreen extends ConsumerWidget {
                       iconColor: AppColors.error,
                       titleColor: AppColors.error,
                       onTap: () {
-                        _showLogoutDialog(context, ref);
+                        _showLogoutDialog(context);
                       },
                     ),
                   ],
@@ -207,10 +227,7 @@ class ProfileScreen extends ConsumerWidget {
               // Version Info
               Text(
                 'Version 1.0.0',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: context.textSecondary60,
-                ),
+                style: TextStyle(fontSize: 12, color: context.textSecondary60),
               ),
               const SizedBox(height: 32),
             ],
@@ -220,23 +237,16 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _showLogoutDialog(BuildContext context, WidgetRef ref) {
+  void _showLogoutDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        title: Text(
-          'Logout',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
         content: Text('Are you sure you want to logout?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(
               'Cancel',
               style: TextStyle(color: context.textSecondary),
@@ -244,9 +254,12 @@ class ProfileScreen extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
-              // Call auth view model logout method to clear session
+              Navigator.pop(dialogContext);
+              // Clear user session
               await ref.read(authViewModelProvider.notifier).logout();
+              if (context.mounted) {
+                AppRoutes.pushAndRemoveUntil(context, const LoginPage());
+              }
             },
             child: Text(
               'Logout',
@@ -266,10 +279,7 @@ class _StatItem extends StatelessWidget {
   final String title;
   final String value;
 
-  const _StatItem({
-    required this.title,
-    required this.value,
-  });
+  const _StatItem({required this.title, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -284,13 +294,7 @@ class _StatItem extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.white80,
-          ),
-        ),
+        Text(title, style: TextStyle(fontSize: 12, color: AppColors.white80)),
       ],
     );
   }
@@ -317,9 +321,9 @@ class _MenuItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: AppColors.softShadow,
+        boxShadow: context.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
@@ -334,7 +338,7 @@ class _MenuItem extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: (iconColor ?? AppColors.primary).withAlpha(26), // 10% opacity
+                    color: (iconColor ?? AppColors.primary).withAlpha(26),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -350,7 +354,7 @@ class _MenuItem extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: titleColor ?? AppColors.textPrimary,
+                      color: titleColor ?? context.textPrimary,
                     ),
                   ),
                 ),
@@ -363,6 +367,79 @@ class _MenuItem extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeToggleItem extends StatelessWidget {
+  final WidgetRef ref;
+
+  const _ThemeToggleItem({required this.ref});
+
+  @override
+  Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDarkMode = themeMode == ThemeMode.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: context.surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: context.cardShadow,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withAlpha(26),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                color: AppColors.primary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Dark Mode',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    isDarkMode ? 'On' : 'Off',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: isDarkMode,
+              onChanged: (value) {
+                ref
+                    .read(themeModeProvider.notifier)
+                    .setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
+              },
+              activeTrackColor: AppColors.primary,
+              activeThumbColor: Colors.white,
+            ),
+          ],
         ),
       ),
     );
