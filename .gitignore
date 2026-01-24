@@ -19,7 +19,6 @@ migrate_working_dir/
 .idea/
 
 # VS Code
-.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -90,8 +89,6 @@ app.*.map.json
 !**/ios/**/default.perspectivev3
 
 # Environment files (if you add API keys)
-.env
-.env.local
 .env.*.local
 
 # IDE specific
@@ -99,3 +96,5 @@ app.*.map.json
 
 # Claude Code
 .claude/
+config.bat
+node_modules

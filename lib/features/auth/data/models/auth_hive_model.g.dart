@@ -22,8 +22,8 @@ class AuthHiveModelAdapter extends TypeAdapter<AuthHiveModel> {
       email: fields[2] as String,
       phoneNumber: fields[3] as String?,
       username: fields[4] as String,
-      batchId: fields[5] as String?,
-      password: fields[6] as String?,
+      password: fields[5] as String?,
+      batchId: fields[6] as String?,
       profilePicture: fields[7] as String?,
     );
   }
@@ -43,9 +43,9 @@ class AuthHiveModelAdapter extends TypeAdapter<AuthHiveModel> {
       ..writeByte(4)
       ..write(obj.username)
       ..writeByte(5)
-      ..write(obj.batchId)
-      ..writeByte(6)
       ..write(obj.password)
+      ..writeByte(6)
+      ..write(obj.batchId)
       ..writeByte(7)
       ..write(obj.profilePicture);
   }

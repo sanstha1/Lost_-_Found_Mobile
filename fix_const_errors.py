@@ -3,6 +3,7 @@
 Script to fix const errors by removing const keyword where context is used
 """
 
+import lib.session
 import os
 import re
 
